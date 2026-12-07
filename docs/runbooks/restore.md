@@ -77,7 +77,9 @@ The commands are those of the local stack, as rehearsed (`docker compose -f dock
    - The replaced database cannot be read at all: run it without the variable. Then it replays only the restored
      database's own tombstones and deletes every session, which is enough only for a restore to the latest point.
 8. **Start the worker and the API**: `compose up --detach --wait --no-deps api worker`. Check `/health/ready`, the
-   worker's `worker ready` line, and a sign-in with a test account.
+   worker's `worker ready` line, then sign in with a test account that the backup holds and the replay kept (step 7)
+   and call `GET /v1/me`: its address only decrypts with a data key the KEK opens (step 6). A sign-in alone need not
+   open one, and an account registered after the start has a data key the loaded KEK opens, whatever that KEK is.
 9. **What is lost for good** (§6): accounts and data created after the restore point. Record in the incident record
    what the period contained, as far as the replaced database shows it: the breach assessment needs it.
 10. **The replaced database** is a copy of personal data: keep it only as long as the investigation needs it, and at

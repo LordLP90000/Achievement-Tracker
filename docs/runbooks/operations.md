@@ -24,7 +24,9 @@ start without it; the error names a class only (`connect_http_401`, `connect_tim
 `invalid_item`, `invalid_kek`). Both then wrap a fresh data key with the KEK, open it again and compare, before the
 API listens and before the worker says `worker ready`; a failure stops the start with `KekSelfTestError` and the
 step: `wrap_failed`, `unwrap_failed` or `mismatch`. The self-test shows that the process can use the key it was
-given, not that it is the key the stored data keys were wrapped with: for that, sign in with a test account (§2).
+given, not that it is the key the stored data keys were wrapped with: for that, sign in with a test account from
+before the start and call `GET /v1/me` (§2). A sign-in alone need not open a stored data key, and an account that
+a process registered has a data key that this process's KEK opens, whatever that KEK is.
 
 ## 2. Releasing a version
 
@@ -32,7 +34,9 @@ given, not that it is the key the stored data keys were wrapped with: for that, 
 2. Run the migration with the new image. Migrations only expand while the old version still runs (expand/contract),
    so the running version keeps working.
 3. Roll out the worker, then the API. A new API instance takes traffic once `/health/ready` answers 200.
-4. Check: `/health/ready` on every instance, the worker's `worker ready` line, a sign-in with a test account.
+4. Check: `/health/ready` on every instance, the worker's `worker ready` line, then sign in with a test account from
+   before the release and call `GET /v1/me`: its address only decrypts with a data key the KEK opens. A sign-in
+   alone need not open one, and any KEK opens the data key of an account registered under it (§1).
 5. Going back: deploy the previous image digest. Migrations are not rolled back; the next one contracts, once no
    running version needs the old shape.
 

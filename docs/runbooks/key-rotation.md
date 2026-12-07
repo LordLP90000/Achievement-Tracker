@@ -52,7 +52,9 @@ ADR-0020, Q-56; threats E-11, I-09, RR-3; R-ENC-01, R-ENC-02, R-ENC-05.
 5. **Start the worker and the API with the new item and token**: `compose up --detach --wait --no-deps api worker`.
    Check `/health/ready` and the worker's `worker ready` line: each appears only after the process loaded the KEK and
    passed its wrap/unwrap self-test, which shows that it can use the key, not that it is the right one. So also
-   sign in with a test account and call `GET /v1/me`: its address only decrypts with a data key the new KEK opens.
+   sign in with a test account from before the rotation and call `GET /v1/me`: its address only decrypts with a
+   data key the new KEK opens. An account registered after the start has a data key that the loaded KEK opens,
+   whatever that KEK is.
 6. **Revoke the old Connect token, and archive the old item**: do not delete it yet. Restoring a backup taken before
    the rotation needs it (restore runbook, step 6). Delete it once the last such backup has expired, 30 days after
    the rotation (ADR-0020).
@@ -78,7 +80,8 @@ ADR-0020, Q-56; threats E-11, I-09, RR-3; R-ENC-01, R-ENC-02, R-ENC-05.
    - Exit code 1 with `MaintenanceRefusedError: processes_connected`: stop them (step 2) and run again.
    - Any other failure: run it again. It works in batches of 500 accounts, is idempotent and resumes where it stopped.
 4. **Start the worker, and the API with the new key** as `BLIND_INDEX_KEY` (the worker holds no blind-index key).
-   Check a sign-in with a test account, and that registering its address again adds no account.
+   Check a sign-in with a test account from before the rotation, and that registering its address again adds no
+   account: an account registered after the start is indexed with the loaded key, whatever that key is.
 5. **Keep the old key** in the secret store, out of every running process, until the last backup taken before the
    rotation has expired (30 days): restoring such a backup needs it (restore runbook, step 6). Then delete it.
 6. **Record the rotation**: the date, the counts, the duration, the day the old key may go.
