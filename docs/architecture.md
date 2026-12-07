@@ -413,7 +413,8 @@ No 1Password SDK: the Connect API is called with Node's built-in `fetch` (ADR-00
 
 Everything else (`vitest`, `testcontainers`, `drizzle-kit`, `typescript`, `eslint`, `@stryker-mutator/*`, `ajv`,
 `ajv-formats`, `yaml`, `@redocly/cli`, `fast-check` (4.10.2 with `pure-rand`, added in M3 for the domain property
-tests), `dependency-cruiser`, `@cyclonedx/cyclonedx-npm`,
+tests), `dependency-cruiser`, `@cyclonedx/cyclonedx-npm` (7.0.1 since 2026-12-07; it validates the SBOM it writes
+with `ajv`, `ajv-formats` and `ajv-formats-draft2019`, which it no longer brings itself, so the third is listed too),
 `@commitlint/*`, `lefthook`, and `smtp-server` 3.21.1 as the local SMTP stand-in, with `punycode.js` and
 `ipv6-normalize`, confirmed in M2) is a dev dependency and never ships in the container.
 

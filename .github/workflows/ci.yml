@@ -203,7 +203,7 @@ jobs:
         run: |
           mkdir -p sbom
           npx --no-install cyclonedx-npm --omit dev --package-lock-only --output-reproducible --spec-version 1.6 \
-            --output-format JSON --output-file sbom/questline-api.npm.cdx.json
+            --output-format JSON --validate --output-file sbom/questline-api.npm.cdx.json
           docker run --rm -v "$RUNNER_TEMP/scan:/work" -e TRIVY_CACHE_DIR=/work/cache "$TRIVY_IMAGE" \
             image --input /work/image.tar --format cyclonedx --output /work/image.cdx.json --no-progress --skip-db-update
           cp "$RUNNER_TEMP/scan/image.cdx.json" sbom/questline-api.image.cdx.json

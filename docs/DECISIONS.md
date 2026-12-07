@@ -378,8 +378,8 @@ Format: Context → Decision → Consequences → Tests that enforce it.
   prebuilt binaries at runtime — verified when it is added in M2) needs explicit approval. CI can turn red without
   a code change (new advisory) — it is then fixed first.
 - **Tests:** `test/supply-chain/dependency-allowlist.test.ts`, `test/supply-chain/tooling-offline.test.ts`,
-  `test/supply-chain/scanner-exceptions.test.ts`, `test/scripts/offline.test.ts`; CI jobs `static`, `osv-scanner`,
-  `gitleaks`, `semgrep` (with `semgrep --test` rule tests), `image` (Trivy, SBOM).
+  `test/supply-chain/scanner-exceptions.test.ts`, `test/supply-chain/sbom.test.ts`, `test/scripts/offline.test.ts`;
+  CI jobs `static`, `osv-scanner`, `gitleaks`, `semgrep` (with `semgrep --test` rule tests), `image` (Trivy, SBOM).
 
 ## ADR-0017 · Runtime image: distroless Node.js 26 on Debian 13
 

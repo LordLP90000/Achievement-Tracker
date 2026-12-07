@@ -156,7 +156,7 @@ one automated test, deterministic tests only.
 | Dependencies | 0 high/critical | `osv-scanner` (lockfile) |
 | Secrets | 0 | gitleaks (CI + pre-commit via lefthook) |
 | Container | 0 high/critical | Trivy image scan (accepted findings only with the PM's decision, scoped to a package and with expiry in `.trivyignore.yaml`) |
-| SBOM | generated and attached to the build | `@cyclonedx/cyclonedx-npm` |
+| SBOM | generated and attached to the build; the one of the production dependencies is not written unless it is valid CycloneDX | `@cyclonedx/cyclonedx-npm --validate` in CI's image job, `supply-chain/sbom.test.ts` (the flag, and the three packages the validation needs) |
 | Commits | Conventional Commits | commitlint |
 
 ## 7. CI pipeline (GitHub Actions, M1)
