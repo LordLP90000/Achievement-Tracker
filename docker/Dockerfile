@@ -1,8 +1,8 @@
 # Questline API + worker image (one image, different commands). Build context: repository root.
 # Build stages run on Debian 13 (glibc) like the runtime, so native add-ons (sodium-native, M2) match it.
-ARG BUILD_IMAGE=node:26.13.1-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+ARG BUILD_IMAGE=node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 # Distroless: Node.js only — no shell, no coreutils, no package manager (threat E-06). The entrypoint is node.
-ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
 
 FROM ${BUILD_IMAGE} AS build
 WORKDIR /build
