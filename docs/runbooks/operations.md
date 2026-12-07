@@ -21,7 +21,10 @@ Every process validates its configuration at start and refuses to start with a l
 never their values; production refuses development settings such as `KEK_SOURCE=env` or `RATE_LIMIT_SCALE`
 (architecture §4.1, E-08). The API and the worker fetch the KEK from 1Password Connect once at start and refuse to
 start without it; the error names a class only (`connect_http_401`, `connect_timeout`, `connect_unreachable`,
-`invalid_item`, `invalid_kek`).
+`invalid_item`, `invalid_kek`). Both then wrap a fresh data key with the KEK, open it again and compare, before the
+API listens and before the worker says `worker ready`; a failure stops the start with `KekSelfTestError` and the
+step: `wrap_failed`, `unwrap_failed` or `mismatch`. The self-test shows that the process can use the key it was
+given, not that it is the key the stored data keys were wrapped with: for that, sign in with a test account (§2).
 
 ## 2. Releasing a version
 
@@ -35,10 +38,11 @@ start without it; the error names a class only (`connect_http_401`, `connect_tim
 
 ## 3. Health and what to watch
 
-- `/health/live`: the process runs. `/health/ready`: the database answers and the KEK's wrap/unwrap self-test passed;
-  503 otherwise, with the reason in the log. Successful probes are not logged (Q-28). The API asks the database once
-  for all probes that arrive together and gives that answer for one second (D-10): an answer is at most a second
-  old, and the warning of a failed check appears once a second, not once per probe.
+- `/health/live`: the process runs. `/health/ready`: the database answers; 503 otherwise, with the reason in the
+  log. An instance that answers at all has loaded the KEK and passed its wrap/unwrap self-test, because it listens
+  only after both (§1). Successful probes are not logged (Q-28). The API asks the database once for all probes that
+  arrive together and gives that answer for one second (D-10): an answer is at most a second old, and the warning of
+  a failed check appears once a second, not once per probe.
 - Logs are JSON, one line per request (`method`, `route`, `status`, `duration_ms`; no addresses, tokens, bodies or
   IDs other than `request_id`, R-LOG-02). Until the host's monitoring exists (O-01), alert on these messages:
 

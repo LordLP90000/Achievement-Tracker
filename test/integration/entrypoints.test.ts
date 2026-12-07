@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type ApiKeyMaterial } from '../../src/main/api.ts';
 import { bootstrapCommand, migrateCommand } from '../../src/main/database.ts';
 import { startWorker } from '../../src/main/worker.ts';
-import { envKekSource } from '../../src/platform/crypto/kek-source.ts';
+import { envKekSource, type Kek } from '../../src/platform/crypto/kek-source.ts';
 import { dropDatabase } from '../../src/platform/db/bootstrap.ts';
 import type { ApiConfig } from '../../src/platform/config/config.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
@@ -110,6 +110,42 @@ describe('entrypoints against a real database', () => {
       startApi({ ...config, http: { ...config.http, port: takenPort } }, await keys(), loggerFor(new LogCapture())),
     ).rejects.toMatchObject({ code: 'EADDRINUSE' });
     await first.stop();
+  });
+
+  /** A KEK of half the size: nothing can be wrapped with it. Both sources refuse to hand one out. */
+  const unusableKek = async (): Promise<Kek> => ({
+    ...(await envKekSource(randomBytes(32))()),
+    key: Object.assign(randomBytes(16), { secure: true }),
+  });
+
+  it('refuses to start the API when its KEK fails the self-test, before it listens [R-ENC-05]', async () => {
+    const config: ApiConfig = {
+      appEnv: 'test',
+      logLevel: 'info',
+      http: { host: '127.0.0.1', port: 0, trustProxyHops: 0 },
+      databaseUrl: database.urls.app,
+      webauthn: WEBAUTHN,
+      rateLimitScale: 1,
+    };
+    const logs = new LogCapture();
+
+    await expect(
+      startApi(config, { ...(await keys()), kek: await unusableKek() }, loggerFor(logs)),
+    ).rejects.toMatchObject({ name: 'KekSelfTestError', code: 'wrap_failed' });
+    expect(logs.records().map((record) => record['msg'])).not.toContain('api listening');
+  });
+
+  it('refuses to start the worker when its KEK fails the self-test, before it says it is ready [R-ENC-05]', async () => {
+    const logs = new LogCapture();
+
+    await expect(
+      startWorker(
+        { appEnv: 'test', logLevel: 'info', databaseUrl: database.urls.worker, email: undefined },
+        { kek: await unusableKek() },
+        loggerFor(logs),
+      ),
+    ).rejects.toMatchObject({ name: 'KekSelfTestError', code: 'wrap_failed' });
+    expect(logs.records().map((record) => record['msg'])).not.toContain('worker ready');
   });
 
   it('starts the worker with the worker role and stops it', async () => {

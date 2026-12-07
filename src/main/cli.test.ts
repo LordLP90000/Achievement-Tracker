@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigError } from '../platform/config/config.ts';
 import { KekSourceError } from '../platform/crypto/kek-source.ts';
+import { KekSelfTestError } from '../platform/crypto/key-wrapper.ts';
 import { runCli } from './cli.ts';
 
 describe('runCli', () => {
@@ -43,6 +44,12 @@ describe('runCli', () => {
     const result = await run(() => Promise.reject(new KekSourceError('connect_timeout')));
 
     expect(result).toEqual({ code: 1, lines: ['Startup failed (KekSourceError: connect_timeout).'] });
+  });
+
+  it('names the step of the KEK self-test that failed [R-ENC-05]', async () => {
+    const result = await run(() => Promise.reject(new KekSelfTestError('mismatch')));
+
+    expect(result).toEqual({ code: 1, lines: ['Startup failed (KekSelfTestError: mismatch).'] });
   });
 
   it.each([42, 'user=alice password=hunter2', 'x'.repeat(41)])(

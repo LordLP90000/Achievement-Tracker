@@ -4,7 +4,7 @@ import { retentionJobs } from '../modules/privacy/retention.ts';
 import type { WorkerConfig } from '../platform/config/config.ts';
 import { createDataKeys } from '../platform/crypto/data-keys.ts';
 import type { Kek } from '../platform/crypto/kek-source.ts';
-import { localKeyWrapper } from '../platform/crypto/key-wrapper.ts';
+import { localKeyWrapper, selfTestKeyWrapper } from '../platform/crypto/key-wrapper.ts';
 import { createDatabaseClient, databaseReadiness } from '../platform/db/client.ts';
 import { createDatabase } from '../platform/db/database.ts';
 import { createOutboxDelivery } from '../platform/email/delivery.ts';
@@ -44,6 +44,9 @@ export async function startWorker(
   logger: Logger,
   overrides: WorkerOverrides = {},
 ): Promise<Stoppable> {
+  // Before anything is opened: `worker ready` is only logged for a KEK that passed its self-test (R-ENC-05).
+  const keyWrapper = localKeyWrapper(keys.kek);
+  selfTestKeyWrapper(keyWrapper);
   const database = createDatabaseClient({
     url: config.databaseUrl,
     applicationName: 'questline-worker',
@@ -65,7 +68,7 @@ export async function startWorker(
   if (outbox === undefined) logger.warn('email delivery off: no SMTP settings, emails stay queued');
   logger.info({ email_delivery: outbox === undefined ? 'off' : 'on' }, 'worker ready');
 
-  const dataKeys = createDataKeys(localKeyWrapper(keys.kek));
+  const dataKeys = createDataKeys(keyWrapper);
   const jobs = overrides.jobs ?? [...retentionJobs(), ...goalJobs({ db, dataKeys, clock, logger })];
   const scheduler = createScheduler({ db, clock, logger, jobs });
   const pollers: Poller[] = [

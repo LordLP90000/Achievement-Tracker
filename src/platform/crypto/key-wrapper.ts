@@ -1,5 +1,6 @@
 import sodium, { type SecureBuffer } from 'sodium-native';
 import { DecryptionError, keyWrapAssociatedData, open, seal } from './aead.ts';
+import { constantTimeEqual } from './compare.ts';
 import type { Kek } from './kek-source.ts';
 
 /** Per-user data keys (DEKs) wrapped by the KEK (ADR-0006, ADR-0013). */
@@ -29,6 +30,23 @@ export class UnknownKekError extends Error {
   }
 }
 
+/** Which step of the self-test failed. Only this code is kept: it is all the log is allowed to see. */
+export type KekSelfTestFailure = 'wrap_failed' | 'unwrap_failed' | 'mismatch';
+
+/** The process holds a KEK it cannot work with, so it does not start (R-ENC-05). */
+export class KekSelfTestError extends Error {
+  override readonly name = 'KekSelfTestError';
+  readonly code: KekSelfTestFailure;
+
+  constructor(code: KekSelfTestFailure) {
+    super(`KEK self-test failed (${code})`);
+    this.code = code;
+  }
+}
+
+/** Never an account: the wrapped key of the self-test is thrown away, only its associated data needs a user. */
+const SELF_TEST_USER_ID = '00000000-0000-4000-8000-000000000000';
+
 export function generateDataKey(): SecureBuffer {
   const dataKey = sodium.sodium_malloc(DATA_KEY_BYTES);
   sodium.randombytes_buf(dataKey);
@@ -51,4 +69,31 @@ export function localKeyWrapper(kek: Kek): KeyWrapper {
       return dataKey;
     },
   };
+}
+
+function attempt<T>(step: () => T, failure: KekSelfTestFailure): T {
+  try {
+    return step();
+  } catch {
+    // The cause stays here: it may describe the key.
+    throw new KekSelfTestError(failure);
+  }
+}
+
+/**
+ * Run once at startup, before the process serves or works: wraps a fresh data key, opens it again and compares.
+ * It shows that this process can use the key it was given. Whether that key is the one the stored data keys were
+ * wrapped with, only a stored key can tell: the first request that needs one, or `rewrap-data-keys`.
+ */
+export function selfTestKeyWrapper(wrapper: KeyWrapper): void {
+  const dataKey = generateDataKey();
+  let opened: SecureBuffer | undefined;
+  try {
+    const wrapped = attempt(() => wrapper.wrap(dataKey, SELF_TEST_USER_ID), 'wrap_failed');
+    opened = attempt(() => wrapper.unwrap(wrapped, SELF_TEST_USER_ID), 'unwrap_failed');
+    if (!constantTimeEqual(opened, dataKey)) throw new KekSelfTestError('mismatch');
+  } finally {
+    sodium.sodium_memzero(dataKey);
+    if (opened !== undefined) sodium.sodium_memzero(opened);
+  }
 }

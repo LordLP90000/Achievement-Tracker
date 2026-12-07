@@ -1,8 +1,16 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import sodium from 'sodium-native';
 import { describe, expect, it } from 'vitest';
 import { DecryptionError } from './aead.ts';
 import { envKekSource } from './kek-source.ts';
-import { generateDataKey, localKeyWrapper, UnknownKekError } from './key-wrapper.ts';
+import {
+  generateDataKey,
+  KekSelfTestError,
+  localKeyWrapper,
+  selfTestKeyWrapper,
+  UnknownKekError,
+  type KeyWrapper,
+} from './key-wrapper.ts';
 
 const newKek = () => envKekSource(randomBytes(32))();
 
@@ -82,5 +90,77 @@ describe('localKeyWrapper (ADR-0006, ADR-0013) [R-ENC-01]', () => {
     const wrapper = localKeyWrapper(await newKek());
 
     expect(() => wrapper.wrap(randomBytes(16), randomUUID())).toThrow(new RangeError('a data key must be 32 bytes'));
+  });
+});
+
+describe('selfTestKeyWrapper (ADR-0013) [R-ENC-05]', () => {
+  const failure = (wrapper: KeyWrapper): unknown => {
+    try {
+      selfTestKeyWrapper(wrapper);
+    } catch (error) {
+      return error;
+    }
+    return undefined;
+  };
+  const allZero = (buffer: Uint8Array): boolean => buffer.every((byte) => byte === 0);
+
+  it('passes with a KEK that wraps a data key and opens it again', async () => {
+    expect(failure(localKeyWrapper(await newKek()))).toBeUndefined();
+  });
+
+  it('fails with a KEK that cannot wrap a data key', async () => {
+    const short = localKeyWrapper({ ...(await newKek()), key: sodium.sodium_malloc(16) });
+
+    expect(failure(short)).toMatchObject({ name: 'KekSelfTestError', code: 'wrap_failed' });
+  });
+
+  it('fails when the wrapped key does not open again', async () => {
+    const [one, other] = [localKeyWrapper(await newKek()), localKeyWrapper(await newKek())];
+    const mixed: KeyWrapper = { ...one, unwrap: (wrapped, userId) => other.unwrap(wrapped, userId) };
+
+    expect(failure(mixed)).toMatchObject({ name: 'KekSelfTestError', code: 'unwrap_failed' });
+  });
+
+  it('fails when the key that opens is not the key that was wrapped', async () => {
+    const real = localKeyWrapper(await newKek());
+
+    expect(failure({ ...real, unwrap: () => generateDataKey() })).toMatchObject({
+      name: 'KekSelfTestError',
+      code: 'mismatch',
+    });
+  });
+
+  it('reports a code only: no cause and nothing of the failure that lies behind it', async () => {
+    const real = localKeyWrapper(await newKek());
+    const error = failure({
+      ...real,
+      wrap: () => {
+        throw new Error('key 6f1d… is not usable');
+      },
+    });
+
+    expect(error).toBeInstanceOf(KekSelfTestError);
+    expect((error as Error).message).toBe('KEK self-test failed (wrap_failed)');
+    expect((error as Error).cause).toBeUndefined();
+  });
+
+  it.each(['passes', 'fails'] as const)('wipes the key it made and the key it opened when it %s', async (outcome) => {
+    const real = localKeyWrapper(await newKek());
+    const seen: Uint8Array[] = [];
+    const watched: KeyWrapper = {
+      wrap: (dataKey, userId) => {
+        seen.push(dataKey);
+        return real.wrap(dataKey, userId);
+      },
+      unwrap: (wrapped, userId) => {
+        const opened = outcome === 'passes' ? real.unwrap(wrapped, userId) : generateDataKey();
+        seen.push(opened);
+        return opened;
+      },
+    };
+
+    expect(failure(watched) === undefined).toBe(outcome === 'passes');
+    expect(seen).toHaveLength(2);
+    expect(seen.map(allZero)).toEqual([true, true]);
   });
 });

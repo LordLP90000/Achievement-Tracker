@@ -141,7 +141,7 @@ Rules enforced by lint/tests:
 
 | Component | Responsibility |
 |-----------|---------------|
-| `KeyWrapper` (interface) | `wrap(dek, userId) → {blob, kekId, kekVersion}`, `unwrap(blob, userId, kekId)`. Implementation: `LocalKeyWrapper` (XChaCha20-Poly1305 in-process, AD = `questline|v1|dek|<user_id>`, so a wrapped key never opens as a field value) using the KEK from a `KekSource`; a `KmsKeyWrapper` can be added later if the PM's hosting offers a KMS (ADR-0013). |
+| `KeyWrapper` (interface) | `wrap(dek, userId) → {blob, kekId, kekVersion}`, `unwrap(blob, userId, kekId)`. Implementation: `LocalKeyWrapper` (XChaCha20-Poly1305 in-process, AD = `questline|v1|dek|<user_id>`, so a wrapped key never opens as a field value) using the KEK from a `KekSource`; a `KmsKeyWrapper` can be added later if the PM's hosting offers a KMS (ADR-0013). `selfTestKeyWrapper` runs once at the start of the API and of the worker: it wraps a fresh data key, opens it again and compares, and a failure stops the start with `KekSelfTestError` and the step only. It shows that the process can use its key, not that the key is the one the stored data keys were wrapped with (R-ENC-05). |
 | `KekSource` (interface) | Provides the 32-byte KEK once at startup: `EnvKekSource` (dev/test, `LOCAL_KEK`) and `OnePasswordConnectKekSource` (production: `GET /v1/vaults/{vault}/items/{item}` on the self-hosted Connect server with Node's built-in `fetch`; the KEK is the item's field labelled `kek`, base64 of 32 bytes, and the item `version` becomes `kek_version`; redirects refused so the token never leaves for another host, timeout, 64 KiB response limit, vault/item IDs validated as 26-character 1Password IDs). Unwrapping checks only the item (`kek_id`): its version rises with every edit of the item and is kept for information (ADR-0020, Q-56). Any failure → the process refuses to start with a `KekSourceError` that carries only a code (`connect_http_401`, `connect_timeout`, `invalid_kek`, …). The KEK lives only in `sodium_malloc` guarded memory and is never logged (R-ENC-05). |
 | `KeyService` | `DataKeys` (`data-keys.ts`): creates a user's DEK at registration (the caller stores the wrapped form in `user_keys`) and unwraps a stored DEK into guarded memory for one unit of work, wiping it afterwards even on failure. No plaintext DEK cache while the KEK is local (ADR-0006 as amended); destroyed on account deletion with the `user_keys` row. |
 | `FieldCipher` | `encryptText`/`decryptText` (`field-cipher.ts`) over `aead.ts` (`seal`/`open`, one uniform `DecryptionError` for every failure): `0x01‖nonce‖ct‖tag`, AD = user, record, column. Decimals are canonical strings (data-model §1). |
@@ -447,8 +447,9 @@ with `ajv`, `ajv-formats` and `ajv-formats-draft2019`, which it no longer brings
   of an incident for every account, in its language, and records each in an `incident_notified` audit event, so a
   second run tells nobody twice. The breach runbook: `docs/runbooks/breach.md` §7.
 - Health: `/health/live` (process up), `/health/ready` (DB reachable, KEK loaded at startup and wrap/unwrap
-  self-test passed). Both are outside `/v1` and its rate limits; one database check serves every readiness probe of
-  the same second (D-10).
+  self-test passed). The KEK part holds for every answer, because the API listens only after it loaded the KEK and
+  `selfTestKeyWrapper` passed; the worker logs `worker ready` only after the same. Both endpoints are outside `/v1`
+  and its rate limits; one database check serves every readiness probe of the same second (D-10).
 - Observability without personal data: request metrics (count, duration, status by route), job metrics, error
   counts. No third-party APM that receives bodies or identifiers.
 

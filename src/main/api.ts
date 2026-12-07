@@ -21,7 +21,7 @@ import { createStatsService } from '../modules/stats/service.ts';
 import type { ApiConfig } from '../platform/config/config.ts';
 import { createDataKeys } from '../platform/crypto/data-keys.ts';
 import type { Kek } from '../platform/crypto/kek-source.ts';
-import { localKeyWrapper } from '../platform/crypto/key-wrapper.ts';
+import { localKeyWrapper, selfTestKeyWrapper } from '../platform/crypto/key-wrapper.ts';
 import { createArgon2idHasher } from '../platform/crypto/password.ts';
 import { createDatabaseClient, databaseReadiness } from '../platform/db/client.ts';
 import { createDatabase } from '../platform/db/database.ts';
@@ -46,8 +46,13 @@ export interface ApiKeyMaterial {
  */
 export const PASSWORD_HASHING = Object.freeze({ maxConcurrent: 2, maxQueued: 32 });
 
-/** Starts the API with the `questline_app` database role; readiness follows the database. */
+/**
+ * Starts the API with the `questline_app` database role. It listens only after the KEK passed its self-test, so
+ * whenever `/health/ready` answers, that holds; from then on readiness follows the database.
+ */
 export async function startApi(config: ApiConfig, keys: ApiKeyMaterial, logger: Logger): Promise<RunningApi> {
+  const keyWrapper = localKeyWrapper(keys.kek);
+  selfTestKeyWrapper(keyWrapper);
   if (config.rateLimitScale !== 1) {
     logger.warn({ rateLimitScale: config.rateLimitScale }, 'rate limits scaled: development and test only (Q-60)');
   }
@@ -59,7 +64,7 @@ export async function startApi(config: ApiConfig, keys: ApiKeyMaterial, logger: 
     clock: systemClock,
     hasher,
     blindIndexKey: keys.blindIndexKey,
-    dataKeys: createDataKeys(localKeyWrapper(keys.kek)),
+    dataKeys: createDataKeys(keyWrapper),
   };
   const services = {
     accounts: createAccountsService({ ...shared, breachedPasswords }),
