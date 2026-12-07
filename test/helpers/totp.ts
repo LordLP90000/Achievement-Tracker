@@ -1,4 +1,5 @@
 import { hotp, totpStep } from '../../src/platform/crypto/totp.ts';
+import { registerSeeded } from './log-capture.ts';
 
 /** What an authenticator app does with the secret of `POST /me/totp` (RFC 4648 base32, RFC 6238). */
 
@@ -23,5 +24,7 @@ export function fromBase32(text: string): Buffer {
 
 /** The app's code for `now`, or for a step before or after it. */
 export function totpCode(secret: string, now: Date, stepOffset = 0): string {
+  // An account's secret, however the test got it: no log may hold it, whatever it looks like.
+  registerSeeded('account', secret);
   return hotp(fromBase32(secret), totpStep(now) + stepOffset);
 }

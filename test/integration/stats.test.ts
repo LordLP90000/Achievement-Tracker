@@ -14,6 +14,7 @@ import {
   loggedInAgain,
   type GoalUser,
 } from '../helpers/goals.ts';
+import { registerSensitiveValue } from '../helpers/log-capture.ts';
 
 const START = '2026-10-29T12:00:00Z';
 const TODAY = '2026-10-29'; // in Europe/Zurich, a Thursday
@@ -132,7 +133,11 @@ describe('stats [R-STA-01, R-STR-01, A-13, A-21, A-40, A-43]', () => {
     return <T>(work: (seal: (recordId: string, field: string, value: string) => Buffer) => T): Promise<T> =>
       ctx.dataKeys.withKey(user.userId, wrapped, (dataKey) =>
         Promise.resolve(
-          work((recordId, field, value) => encryptText(dataKey, { userId: user.userId, recordId, field }, value)),
+          work((recordId, field, value) => {
+            // Goal content that no request carries: the run's logs are searched for it all the same (R-LOG-02).
+            registerSensitiveValue(value);
+            return encryptText(dataKey, { userId: user.userId, recordId, field }, value);
+          }),
         ),
       );
   };

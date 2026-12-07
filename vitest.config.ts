@@ -16,6 +16,9 @@ export default defineConfig({
           include: ['test/**/*.test.ts'],
           exclude: ['test/e2e/**'],
           globalSetup: ['test/helpers/global-setup.ts'],
+          // The run's log capture (R-LOG-02), before each test file and whatever the file imports: every request
+          // that a test sends to a Fastify app with `inject` goes to its registry, also in a file without a logger.
+          setupFiles: ['test/helpers/log-capture.ts'],
           // Real Argon2id (64 MiB) and PostgreSQL work runs in parallel across files; 5 s timed out once under load.
           testTimeout: 20_000,
           // Hooks create and drop a database per file under the same load: an afterAll ran over the 10 s default once

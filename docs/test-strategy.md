@@ -43,10 +43,51 @@ one automated test, deterministic tests only.
 - **`buildTestApp(overrides)`** — the production `buildApp()` with: `FakeClock` (settable, advanceable),
   `LocalKeyWrapper` with a test KEK, `FakeEmailSender` (captures messages so tests can extract verification/reset
   links), `FakeRandom` where determinism is needed (never for token generation tests, which assert on entropy),
-  `LogCapture` (collects every log line of API + worker in memory).
-- **Factories** — `aUser()`, `anAchievement()`, `aQuest({type})`, `aCheckIn()`, `aGamble()` produce synthetic data with
-  sentinel markers (`SEED-<kind>-<n>`) that are registered in a **sensitive-values registry** used by the log-leak
-  test (R-LOG-02) and the encryption-at-rest test (I-01): both scan raw outputs for every registered value.
+  `LogCapture` (keeps the log lines for the test's own assertions and passes each on to the capture of the run).
+- **Log capture of the run and its sensitive-values registry** (R-LOG-02) — a logger that a test under `test/` hands
+  to the code under test writes to a `LogCapture` at the level `info`, and each `LogCapture` passes its lines on to
+  one file per test process (`test/helpers/log-capture.ts`, which the integration project loads in every test process
+  as a setup file). A test reads the names in the syntax of every file under `test/` outside `test/e2e/`, without its
+  types, and fails on these ways round the capture and on no others (`test/helpers/log-rules.ts`): `createLogger` in
+  any other form, under another name or named by a string; `LogCapture` other than as it is imported from the
+  capture's module, in `new LogCapture()` and as a type (declared anew, extended, passed on), and a value cast to it;
+  the module of the logger or of the capture named anywhere but in an import of names from it or of its types
+  (`vi.mock`, `import()`, an import of the whole module, a re-export); the module `pino` named in any way but for its
+  types alone; a Fastify app made with a `logger` option, with a `loggerInstance` that is neither a call of
+  `createLogger` written there nor a name that the file declares with `const` by such a call and in no other way, or
+  with options that are not written out, and Fastify loaded
+  or passed on in a way that the rule cannot follow; the level `silent`, in an object or by an assignment;
+  `logger: true` or `false` (the SMTP stand-in's own option is the one exception); an object or a class written out
+  with two or more log methods; a logger, where its name says logger, whose level is set or whose log method is
+  replaced or spied on after it was made, and a child logger made with options; `inject()` without a request. Not
+  seen, among what is left: a name that is put together when the code runs, a logger from another module outside
+  `test/`, a logger made by hand in another way than written out, a logger or a `LogCapture` changed after it was made
+  in another way than those, and what a test puts on a Fastify app that it made without any logger. Such an app has
+  none, so code of `src/` on it would log to nowhere; the test lists the files that have such an app (two today, each
+  with routes of its test alone), so that a new one is seen in review. The file of a test process also takes the
+  registry, which the harness fills without the test doing anything: the address and the password of every account
+  that `account()` creates, the passwords of the database roles and of the SMTP stand-in, the TOTP secrets that
+  `totpCode()` used, the addresses and tokens of the emails that `emails()` read or that the fake sender or the SMTP
+  stand-in got, and what each request sent with `inject` to any Fastify app of the run carried and what its response
+  returned: the values of the headers, the cookies and the query string, every string and number of both bodies, and a
+  token inside a longer text. Only the method, the status and the request's own path are left out, so a secret that
+  the API shows once (a TOTP secret, a recovery code) is registered when it is shown. A request that a test sends over
+  a socket is not read. A test that puts a value into the system past the API — a row it inserts, an email it queues —
+  registers it with `registerSensitiveValue()`. After the last test the global teardown fails the run when a captured
+  line is not one JSON object, has a message, a field or a value that the catalogue does not allow
+  (`test/helpers/log-catalogue.ts`: every message that `src/` logs and the one line that Fastify writes itself for a
+  request while it closes, each with its level, its fields and their shapes), or holds a token, an email address or a
+  registered value (`test/helpers/log-check.ts`). A line is read as written, with its JSON escapes resolved,
+  percent-decoded up to four times and with `+` for a space, without regard to case or to the Unicode form; a
+  registered value is also looked for without its hyphens and spaces, unless that leaves fewer than eight characters
+  or text of the catalogue. Not searched for: registered values under eight
+  characters; of the values known from requests and responses alone IDs, dates and times, words of the contract's
+  closed lists and text of the catalogue itself; and a value in another encoded form (hexadecimal, base64), for which
+  a field that takes one word of an alphabet has room. The check needs no complete run; with
+  `LOG_CAPTURE_REPORT=<file>` it writes every finding and all that the run logged to that file. It covers the tests
+  under `test/` that `npm test` runs. It does not cover the unit tests in `src/`, nor the end-to-end smoke test, which
+  searches the logs of its containers itself. The encryption-at-rest test (I-01) does not use the registry: it lists
+  its values by hand.
 - **`asUser(app, user)`** — helper returning a client bound to a logged-in session (handles tokens, `If-Match`,
   `Idempotency-Key`), so tests read as scenarios.
 - **Contract hook** — `app.inject` is wrapped so every response is validated against the spec and recorded for the
@@ -104,7 +145,7 @@ one automated test, deterministic tests only.
 | R-ENC-01/02 | `encryption-at-rest.test.ts` (M2: no address, nickname, device label, password or token readable in any table; M3: no goal content readable either — achievement, quest, target values and unit, check-in value and note; ciphertext swapped between rows or moved to another field fails closed), `aead.test.ts`, `key-wrapper.test.ts` and `data-keys.test.ts` (the envelope: a data key per user, wrapped by the KEK, wiped after use), `blind-index.test.ts` (normalisation, uniqueness); M6, ADR-0020: the blind-index key rotation — `src/platform/crypto/blind-index.test.ts` (an index under the current key kept, under the previous replaced, under neither or of another address unknown, compared in constant time), `integration/key-rotation.test.ts` (every address and every pending new address indexed again, batch by batch; a second run changes nothing; an index under neither key or an account the KEK cannot read left, counted and failed on; stored only over the index it replaces), `e2e/smoke.test.ts` (the drill: the account signs in under the new key and registering its address again adds no account) |
 | R-ENC-03 | `db-roles.test.ts` (app role: `CREATE TABLE` fails, `ALTER` fails, `TRUNCATE` fails) |
 | R-ENC-05 | `kek-source.test.ts` against a local Connect stub (happy path; 401, 404, timeout, malformed or < 32-byte item → startup refused; Connect token and KEK never logged), `config.test.ts` (production refuses an env-provided KEK), `kek-source.test.ts` (the KEK is copied into guarded memory and the loaded buffer wiped; it is not explicitly zeroed at shutdown — the guarded allocation is locked and freed with the process), `key-wrapper.test.ts` (the self-test at start: passes with a usable KEK; fails by step when a key cannot be wrapped, does not open again or opens as another key; a code only, no cause; both keys wiped either way), `integration/entrypoints.test.ts` (the API does not listen and the worker does not say `worker ready` with a KEK that fails it), `cli.test.ts` (the line an operator sees) |
-| R-LOG-01/02 | `log-leakage.test.ts` (global, after all tests), `request-id.test.ts` |
+| R-LOG-01/02 | `security/log-leakage.test.ts` (the request line: the route pattern, no header, body, query string, token or address; errors by name and code; the one line of Fastify's own; a request sent through the harness arrives in the capture of the run with what it carried and what its response returned, also a TOTP secret and recovery codes that the test does nothing with; no file under `test/` outside `test/e2e/` gets round the capture in one of the ways that the static rules report (§3), and the files that make a Fastify app without a logger are the two listed; the catalogue lists exactly the messages that `src/` logs, and `src/` has no log call in a form that this comparison cannot read), `security/log-capture.test.ts` (the checks of a captured line on made-up lines; the rule for what is searched for; the report; both end-of-run checks report, also when the database does not stop; the static rules on made-up files; the requests of a file that imports nothing of the capture are registered), the global teardown of the tests under `test/` (§3: fails the run on a captured line outside the catalogue or with a token, an email address or a registered value; not the unit tests in `src/`, not `test/e2e/`), `request-id.test.ts` |
 | R-LOG-03 | each flow's integration test asserts its audit event (registration, login, refresh, logout, sessions, passwords, email change, consents, M4: the export in `security/export.test.ts`); `integration/encryption-at-rest.test.ts` (no address or token in audit metadata); `integration/retention.test.ts` (90 days); `security/db-roles.test.ts` (the API reads only the user's own events, for the export, and changes none); `integration/account-deletion.test.ts` (`account_deleted` with its session and network) |
 | R-SUP-04 | `config.test.ts` (missing/weak/duplicate secrets, production guards) |
 | R-PRIV-04 | `integration/consents.test.ts` (M2: explicit, versioned grant → 201 and audited; a second active grant → 409, also for two simultaneous grants; withdrawal keeps the history, is audited and allows a later grant; nobody else's consents visible or withdrawable; M3: withdrawing `goal_content` deletes all goal content of the user — completed achievements, the XP ledger and stored idempotent responses included — and nothing of others, Q-10), `integration/achievements.test.ts` (creating goal content without consent → 403, nothing stored; with consent afterwards the same key runs, Q-39), `security/consent.test.ts` (M3, generated from the contract: every operation documenting `ConsentRequired` — creating an achievement, a quest, a check-in — answers a user who never granted the consent or withdrew it with 403 before anything else, whatever the IDs, and stores nothing in any table; every `POST` that adds goal rows is guarded or exempt with its reason — placing a gamble, which holds no content; after a withdrawal no goal content and no stored response remains) |

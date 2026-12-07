@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
+import { LogCapture } from '../helpers/log-capture.ts';
 import { specOperations } from '../helpers/openapi.ts';
 import { UNAVAILABLE_SERVICES } from '../helpers/stub-services.ts';
 import { NOT_YET_IMPLEMENTED } from './not-yet-implemented.ts';
@@ -9,7 +10,7 @@ describe('routes versus the OpenAPI contract [ADR-0010]', () => {
   it('registers exactly the documented operations that are implemented — no undocumented route', async () => {
     const app = buildApp({
       http: { trustProxyHops: 0 },
-      logger: createLogger({ service: 'questline-api', level: 'silent' }),
+      logger: createLogger({ service: 'questline-api', level: 'info' }, new LogCapture().stream),
       readiness: () => Promise.resolve(true),
       services: UNAVAILABLE_SERVICES,
     });

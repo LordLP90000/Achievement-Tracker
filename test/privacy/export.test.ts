@@ -10,6 +10,7 @@ import { startAccountsApp, TEST_PASSWORD, type AccountsApp } from '../helpers/ac
 import { contractInject } from '../helpers/contract.ts';
 import { includedColumns, loadInventory, type Inventory } from '../helpers/data-inventory.ts';
 import { bearer, goalUser, type GoalUser } from '../helpers/goals.ts';
+import { registerSensitiveValue } from '../helpers/log-capture.ts';
 
 const START = '2026-10-29T12:00:00Z';
 const TODAY = '2026-10-29';
@@ -115,6 +116,8 @@ describe('export completeness against the data inventory [R-PRIV-05, R-PRIV-08, 
   };
   /** Encrypts with the user's data key, as the API does, for rows written directly. */
   const seal = async (recordId: string, field: string, value: string): Promise<Buffer> => {
+    // What no request carries: the run's logs are searched for it all the same (R-LOG-02).
+    registerSensitiveValue(value);
     const [key] = await ctx.admin.sql<{ wrapped_dek: Buffer; kek_id: string; kek_version: number }[]>`
       select wrapped_dek, kek_id, kek_version from user_keys where user_id = ${user.userId}`;
     if (key === undefined) throw new Error('the account has no data key');
@@ -399,8 +402,10 @@ describe('export completeness against the data inventory [R-PRIV-05, R-PRIV-08, 
       Promise.resolve(
         Array.from({ length: 1001 }, (_, index) => {
           const [achievementId, questId] = [randomUUID(), randomUUID()];
-          const seal = (recordId: string, value: string) =>
-            encryptText(dataKey, { userId: user.userId, recordId, field: 'title_enc' }, value);
+          const seal = (recordId: string, value: string) => {
+            registerSensitiveValue(value);
+            return encryptText(dataKey, { userId: user.userId, recordId, field: 'title_enc' }, value);
+          };
           const common = { user_id: user.userId, dek_version: 1, created_at: now };
           return {
             achievement: {

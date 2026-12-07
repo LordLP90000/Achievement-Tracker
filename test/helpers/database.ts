@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { inject } from 'vitest';
 import { createDatabaseFromTemplate, dropDatabase } from '../../src/platform/db/bootstrap.ts';
+import { registerSeeded } from './log-capture.ts';
 
 export interface DatabaseServer {
   readonly adminUrl: string;
@@ -25,6 +26,8 @@ export interface TestDatabase {
 /** A fresh, fully migrated database for one test file, cloned from the migrated template. */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const server = inject('database');
+  // The passwords of the database roles are secrets of the run as well: no log may hold them.
+  registerSeeded('account', decodeURIComponent(new URL(server.adminUrl).password), ...Object.values(server.passwords));
   const name = `test_${randomUUID().replaceAll('-', '')}`;
   await createDatabaseFromTemplate(server.adminUrl, name, server.template);
 

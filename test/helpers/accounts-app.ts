@@ -33,7 +33,7 @@ import { createLogger } from '../../src/platform/logging/logger.ts';
 import { contractInject } from './contract.ts';
 import { createTestDatabase, type TestDatabase } from './database.ts';
 import { FakeClock } from './fake-clock.ts';
-import type { LogCapture } from './log-capture.ts';
+import { LogCapture, registerSeeded } from './log-capture.ts';
 import { ALLOW_ALL } from './stub-services.ts';
 
 export interface QueuedEmail {
@@ -135,9 +135,9 @@ export async function startAccountsApp(options: AccountsAppOptions = {}): Promis
       return matches;
     },
   };
-  const logger = options.logCapture
-    ? createLogger({ service: 'questline-api', level: 'info' }, options.logCapture.stream)
-    : createLogger({ service: 'questline-api', level: 'silent' });
+  // What the test does not capture for itself still goes to the capture of the run (R-LOG-02).
+  const logs: LogCapture = options.logCapture ?? new LogCapture();
+  const logger = createLogger({ service: 'questline-api', level: 'info' }, logs.stream);
   const breachedPasswords = loadBreachedPasswordFilter();
   const extraClients: DatabaseClient[] = [];
   const extraApps: FastifyInstance[] = [];
@@ -210,7 +210,7 @@ export async function startAccountsApp(options: AccountsAppOptions = {}): Promis
     >`select o.id, o.user_id, o.template, o.payload_enc, k.wrapped_dek, k.kek_id, k.kek_version
       from email_outbox o join user_keys k on k.user_id = o.user_id
       order by o.created_at, o.xmin::text::bigint`; // the fake clock stands still: insertion order breaks ties
-    return rows.map((row) => ({
+    const queued = rows.map((row) => ({
       userId: row.user_id,
       template: row.template,
       payload: JSON.parse(
@@ -221,6 +221,8 @@ export async function startAccountsApp(options: AccountsAppOptions = {}): Promis
         }),
       ) as QueuedEmail['payload'],
     }));
+    registerSeeded('email', ...queued.flatMap(({ payload }) => [payload.to, payload.token ?? '']));
+    return queued;
   };
 
   const decryptWith = (
@@ -247,6 +249,7 @@ export async function startAccountsApp(options: AccountsAppOptions = {}): Promis
     post,
     async account(accountOptions = {}) {
       const email = `user-${randomUUID().slice(0, 8)}@example.test`;
+      registerSeeded('account', email, TEST_PASSWORD);
       const registered = await post(
         '/v1/auth/register',
         { email, password: TEST_PASSWORD, privacy_policy_version: '2026-10-01', age_confirmed: true },

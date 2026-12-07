@@ -4,7 +4,7 @@ import { buildApp } from '../../src/app.ts';
 import type { ReadinessProbe } from '../../src/modules/health/routes.ts';
 import { parseRequest } from '../../src/platform/http/validation.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
-import type { LogCapture } from './log-capture.ts';
+import { LogCapture, registerSeeded } from './log-capture.ts';
 import { UNAVAILABLE_SERVICES } from './stub-services.ts';
 
 export const UUID_V4 = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
@@ -22,9 +22,10 @@ export interface TestAppOptions {
 
 /** The production app plus test-only routes (`/__test/*`) that exercise body parsing and failures. */
 export async function buildTestApp(options: TestAppOptions = {}): Promise<FastifyInstance> {
-  const logger = options.logCapture
-    ? createLogger({ service: 'questline-api', level: 'info' }, options.logCapture.stream)
-    : createLogger({ service: 'questline-api', level: 'silent' });
+  // What the test does not capture for itself still goes to the capture of the run (R-LOG-02).
+  const logs: LogCapture = options.logCapture ?? new LogCapture();
+  const logger = createLogger({ service: 'questline-api', level: 'info' }, logs.stream);
+  registerSeeded('test', LEAKY_ERROR_MESSAGE);
   const app = buildApp({
     http: { trustProxyHops: options.trustProxyHops ?? 0 },
     logger,

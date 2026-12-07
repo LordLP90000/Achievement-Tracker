@@ -5,6 +5,7 @@ import { buildApp } from '../../src/app.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
 import { issueChallenge, requestOptions } from '../../src/platform/webauthn/webauthn.ts';
 import { contractInject } from '../helpers/contract.ts';
+import { LogCapture } from '../helpers/log-capture.ts';
 import { specOperations, type SpecOperation } from '../helpers/openapi.ts';
 import { UNAVAILABLE_SERVICES } from '../helpers/stub-services.ts';
 import { NOT_YET_IMPLEMENTED } from './not-yet-implemented.ts';
@@ -20,7 +21,7 @@ describe('deny by default [R-AUTHZ-01, ADR-0010]', () => {
   beforeAll(async () => {
     app = buildApp({
       http: { trustProxyHops: 0 },
-      logger: createLogger({ service: 'questline-api', level: 'silent' }),
+      logger: createLogger({ service: 'questline-api', level: 'info' }, new LogCapture().stream),
       readiness: () => Promise.resolve(true),
       services: {
         ...UNAVAILABLE_SERVICES,

@@ -7,6 +7,7 @@ import { createScheduler } from '../../src/platform/jobs/scheduler.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
 import { startAccountsApp, type AccountsApp, type TestAccount } from '../helpers/accounts-app.ts';
 import { contractInject } from '../helpers/contract.ts';
+import { LogCapture } from '../helpers/log-capture.ts';
 
 const MS = { minute: 60_000, hour: 3_600_000, day: 86_400_000 };
 
@@ -355,7 +356,7 @@ describe('retention jobs', () => {
     const scheduler = createScheduler({
       db: createDatabase(ctx.worker),
       clock: ctx.clock,
-      logger: createLogger({ service: 'questline-worker', level: 'silent' }),
+      logger: createLogger({ service: 'questline-worker', level: 'info' }, new LogCapture().stream),
       jobs: retentionJobs(),
     });
 

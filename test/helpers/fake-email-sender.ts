@@ -1,5 +1,7 @@
 import type { EmailMessage, EmailSender } from '../../src/platform/email/sender.ts';
 import { EmailDeliveryError } from '../../src/platform/email/sender.ts';
+import { registerSeeded } from './log-capture.ts';
+import { tokensIn } from './log-record.ts';
 
 /**
  * Captures delivered messages so tests can read links from them (test strategy §2). Failures are scripted: `failNext`
@@ -29,6 +31,8 @@ export class FakeEmailSender implements EmailSender {
   }
 
   send(message: EmailMessage): Promise<void> {
+    // Whatever becomes of the message, the worker has read it: its logs must not hold the address or the link.
+    registerSeeded('email', message.to, ...tokensIn(message.text));
     this.attempts += 1;
     const failure = this.#next.shift() ?? this.#always;
     if (failure !== undefined) return Promise.reject(failure);

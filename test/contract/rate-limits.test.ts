@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.ts';
 import { LIMITS } from '../../src/modules/rate-limit/limiter.ts';
 import { createLogger } from '../../src/platform/logging/logger.ts';
+import { LogCapture } from '../helpers/log-capture.ts';
 import { specOperations, type SpecOperation } from '../helpers/openapi.ts';
 import { ALLOW_ALL, UNAVAILABLE_SERVICES } from '../helpers/stub-services.ts';
 import { NOT_YET_IMPLEMENTED } from './not-yet-implemented.ts';
@@ -26,7 +27,7 @@ describe('rate limits versus the contract [R-AUTH-08, Q-30, ADR-0010]', () => {
     beforeAll(async () => {
       app = buildApp({
         http: { trustProxyHops: 0 },
-        logger: createLogger({ service: 'questline-api', level: 'silent' }),
+        logger: createLogger({ service: 'questline-api', level: 'info' }, new LogCapture().stream),
         readiness: () => Promise.resolve(true),
         services: {
           ...UNAVAILABLE_SERVICES,

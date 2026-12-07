@@ -9,7 +9,7 @@ import { startAccountsApp, TEST_PASSWORD, type AccountsApp, type TestAccount } f
 import { contractInject } from '../helpers/contract.ts';
 import { FakeEmailSender, MAILBOX_BUSY, NO_SUCH_MAILBOX, RELAY_DOWN, tokenIn } from '../helpers/fake-email-sender.ts';
 import { bearer } from '../helpers/goals.ts';
-import { LogCapture } from '../helpers/log-capture.ts';
+import { LogCapture, registerSensitiveValue } from '../helpers/log-capture.ts';
 
 const LINK_BASE = 'https://app.questline.test';
 const MINUTE_MS = 60_000;
@@ -322,6 +322,8 @@ describe('outbox delivery', () => {
           );
         await queue('password_reset', { to: account.email, locale: 'en' });
         await queue('password_reset', { to: account.email, locale: 'en', token: 'ql_vt_not-a-reset-token' });
+        // Queued past the API: the run's logs are searched for it all the same (R-LOG-02).
+        registerSensitiveValue('not an address');
         await queue('password_changed_notice', { to: 'not an address', locale: 'en' });
         await queue('password_changed_notice', { locale: 'en' });
       }),

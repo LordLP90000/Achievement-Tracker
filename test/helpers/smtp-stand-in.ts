@@ -2,6 +2,8 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { SMTPServer, type SMTPServerOptions } from 'smtp-server';
 import { constantTimeEqual } from '../../src/platform/crypto/compare.ts';
+import { registerSeeded } from './log-capture.ts';
+import { tokensIn } from './log-record.ts';
 import { createTestCertificate } from './tls-certificate.ts';
 
 /**
@@ -104,6 +106,7 @@ export function parseEmail(raw: string): ParsedEmail {
 const refusal = ({ code, message }: SmtpRefusal): Error => Object.assign(new Error(message), { responseCode: code });
 
 export async function startSmtpStandIn(behaviour: StandInBehaviour): Promise<SmtpStandIn> {
+  registerSeeded('account', STAND_IN_PASSWORD);
   const certificate = createTestCertificate();
   const received: ReceivedEmail[] = [];
   let authAttempts = 0;
@@ -131,13 +134,16 @@ export async function startSmtpStandIn(behaviour: StandInBehaviour): Promise<Smt
     onMailFrom(_address, _session, callback) {
       callback(behaviour.refuseSender === undefined ? null : refusal(behaviour.refuseSender));
     },
-    onRcptTo(_address, _session, callback) {
+    onRcptTo(address, _session, callback) {
+      registerSeeded('email', address.address);
       callback(behaviour.refuseRecipient === undefined ? null : refusal(behaviour.refuseRecipient));
     },
     onData(stream, session, callback) {
       const chunks: Buffer[] = [];
       stream.on('data', (chunk: Buffer) => chunks.push(chunk));
       stream.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        registerSeeded('email', ...tokensIn(parseEmail(raw).text));
         if (behaviour.refuseData !== undefined) {
           callback(refusal(behaviour.refuseData));
           return;
@@ -145,7 +151,7 @@ export async function startSmtpStandIn(behaviour: StandInBehaviour): Promise<Smt
         received.push({
           mailFrom: session.envelope.mailFrom === false ? '' : session.envelope.mailFrom.address,
           rcptTo: session.envelope.rcptTo.map((recipient) => recipient.address),
-          raw: Buffer.concat(chunks).toString('utf8'),
+          raw,
           secure: session.secure,
           user: typeof session.user === 'string' ? session.user : undefined,
           clientName: session.hostNameAppearsAs,
