@@ -59,6 +59,12 @@ Risk buffer: +15 % recommended for unknowns in external interfaces (1Password Co
 |----------|--------|--------------|
 | Q-57 changes since the restore point re-applied after a restore (O-13) | the maintenance command `replay-after-restore` takes over deletion states, passwords, addresses, sign-in methods and consents from the replaced database and revokes every session; migration 0010 (the migrator's policies) | M6 +1.5 d |
 
+## Change log 2026-12-07 — M6 (Q-65)
+
+| Decision | Impact | Effort delta |
+|----------|--------|--------------|
+| Q-65 two more dependency exceptions until 2027-01-31, for `glob` and `minimatch` (O-23) | `osv-scanner.toml`: two new entries, and the reasons of the two of Q-49 brought up to date; re-checked at every milestone, and brought up to date again with the update of ESLint and typescript-eslint, which follows under the 7-day rule | – |
+
 ## M1 — Walking skeleton (4–6 days)
 
 Deliverables
