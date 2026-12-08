@@ -6,6 +6,9 @@ import { toDayNumber } from '../../src/domain/dates.ts';
 import { parseDecimal } from '../../src/domain/decimal.ts';
 import { email, opaqueToken } from '../../src/modules/accounts/schemas.ts';
 import { bearerTokenOf } from '../../src/modules/sessions/guard.ts';
+import { recoveryCode } from '../../src/modules/sessions/schemas.ts';
+import { passkeyAssertion, passkeyRegistrationRequest, totpCode } from '../../src/modules/sign-in-methods/schemas.ts';
+import { recoveryCodeHash } from '../../src/platform/crypto/recovery-codes.ts';
 import { tokenHash } from '../../src/platform/crypto/tokens.ts';
 import { parseIfMatch } from '../../src/platform/http/concurrency.ts';
 import { decodeCursor, pageParams } from '../../src/platform/http/pagination.ts';
@@ -63,6 +66,17 @@ const quietly = (parse: (input: string) => unknown) => (input: string) => {
   }
 };
 
+/** A passkey's sign-in result that passes its schema: the adversarial input takes the place of one member. */
+const ASSERTION = {
+  id: 'AQ',
+  rawId: 'AQ',
+  type: 'public-key',
+  clientExtensionResults: {},
+  response: { clientDataJSON: 'AQ', authenticatorData: 'AQ', signature: 'AQ', userHandle: 'AQ' },
+};
+/** The same for a registration result. */
+const REGISTRATION = { ...ASSERTION, response: { clientDataJSON: 'AQ', attestationObject: 'AQ' } };
+
 /**
  * Validation patterns stay linear (D-08): no input a client can send — at most a request body long — keeps a pattern
  * busy for more than 5 ms, neither in the contract (which clients may validate with) nor in the parsers that the
@@ -96,6 +110,18 @@ describe('validation patterns [D-08]', () => {
     ['opaque tokens (tokenHash)', (input: string) => tokenHash('verification', input)],
     ['addresses (email)', (input: string) => email.safeParse(input)],
     ['time zones (canonicalTimeZone)', (input: string) => canonicalTimeZone(input)],
+    ['TOTP codes (totpCode)', (input: string) => totpCode.safeParse(input)],
+    ['recovery codes (recoveryCode)', (input: string) => recoveryCode.safeParse(input)],
+    ['recovery codes (recoveryCodeHash)', (input: string) => recoveryCodeHash(input)],
+    [
+      'passkey credential IDs (passkeyRegistrationRequest)',
+      (input: string) => passkeyRegistrationRequest.safeParse({ credential: { ...REGISTRATION, id: input } }),
+    ],
+    [
+      'passkey fields in base64url (passkeyAssertion)',
+      (input: string) =>
+        passkeyAssertion.safeParse({ ...ASSERTION, response: { ...ASSERTION.response, clientDataJSON: input } }),
+    ],
   ])('the parser of %s stays linear', (_name, check) => {
     expect(slowest(check).ms).toBeLessThan(BUDGET_MS);
   });
