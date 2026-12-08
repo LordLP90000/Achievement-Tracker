@@ -150,7 +150,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
     });
   });
 
-  it('keeps a back-dated check-in as history that never counts [R-CHK-04, Q-08]', async () => {
+  it('keeps a back-dated check-in as history that never counts [R-CHK-04, Q-08, T-09, T-18]', async () => {
     const user = await goalUser(ctx);
     const quest = await createQuest(user, await achievementOf(user));
 
@@ -163,7 +163,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
     });
   });
 
-  it('dates check-ins by the account’s day, at local midnight and on both Zurich DST dates [R-CHK-04, ADR-0011]', async () => {
+  it('dates check-ins by the account’s day, at local midnight and on both Zurich DST dates [R-CHK-04, ADR-0011, T-09]', async () => {
     ctx.clock.set('2026-10-24T21:59:59Z');
     let user = await goalUser(ctx);
     const quest = await createQuest(user, await achievementOf(user), {
@@ -304,7 +304,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
       'cannot count before the habit’s start date',
     ],
   ] as const)(
-    'refuses %s with 422 and stores nothing [R-CHK-04, R-CHK-05, A-05, A-36]',
+    'refuses %s with 422 and stores nothing [R-CHK-04, R-CHK-05, A-05, A-36, T-09]',
     async (_case, name, body, pointer, message) => {
       const user = await goalUser(ctx);
       const achievementId = await achievementOf(user);
@@ -401,7 +401,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
     expect(refused.json()).toMatchObject({ type: 'urn:questline:problem:consent-required' });
   });
 
-  it('replays a repeated check-in and refuses its key for another body [ADR-0008]', async () => {
+  it('replays a repeated check-in and refuses its key for another body [ADR-0008, R-OUT-03]', async () => {
     const user = await goalUser(ctx);
     const quest = await createQuest(user, await achievementOf(user));
     const key = randomUUID();
@@ -477,7 +477,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
     expect((await listCheckIns(user, quest.id, '?cursor=bogus')).statusCode).toBe(400);
   });
 
-  it('undoes a check-in made today and reverses all its effects: re-lock, rank, badge, XP [R-CHK-03, R-ACH-05, R-RANK-04]', async () => {
+  it('undoes a check-in made today and reverses all its effects: re-lock, rank, badge, XP [R-CHK-03, R-ACH-05, R-RANK-04, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const quest = await createQuest(user, achievementId);
@@ -504,7 +504,7 @@ describe('check-ins [R-CHK-01…06, R-ACH-05, R-IN-01, Q-36, Q-42, Q-43, A-36, A
     ]);
   });
 
-  it('undoes a check-in only on the day it was made, whatever its date; later → 409 check-in-final [Q-36]', async () => {
+  it('undoes a check-in only on the day it was made, whatever its date; later → 409 check-in-final [Q-36, T-18]', async () => {
     let user = await goalUser(ctx);
     const quest = await createQuest(user, await achievementOf(user));
     const first = (await checkIn(user, quest.id, { local_date: '2026-10-27' })).json<CheckInResult>();

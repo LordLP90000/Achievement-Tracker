@@ -110,7 +110,7 @@ describe('incident notice to every account [Q-61, ADR-0021, S-20, R-LOG-02]', ()
     await ctx.close();
   });
 
-  it('queues one notice per account, verified or not and pending deletion too, batch by batch, and records who got it', async () => {
+  it('queues one notice per account, verified or not and pending deletion too, batch by batch, and records who got it [R-02]', async () => {
     const { german, french, italian, english } = await accountsInEveryLanguage();
     const everyone = [german, french, italian, english];
 

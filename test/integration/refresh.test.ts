@@ -63,7 +63,7 @@ describe('refresh token rotation [R-AUTH-04, R-AUTH-10]', () => {
     await ctx.close();
   });
 
-  it('rotates: a new token pair, the used generation marked, the session touched and the window slid', async () => {
+  it('rotates: a new token pair, the used generation marked, the session touched and the window slid [S-03]', async () => {
     const first = await login(await ctx.account());
     ctx.clock.advance({ days: 3 });
     const now = ctx.clock.now();
@@ -92,7 +92,7 @@ describe('refresh token rotation [R-AUTH-04, R-AUTH-10]', () => {
     expect(await sessionRow(first.session_id)).toMatchObject({ last_used_at: now, revoked_at: null });
   });
 
-  it('revokes the whole session when a rotated refresh token comes back, and audits it', async () => {
+  it('revokes the whole session when a rotated refresh token comes back, and audits it [S-03]', async () => {
     const account = await ctx.account();
     const first = await login(account);
     const second = (await refresh(first.refresh_token)).json<TokenPair>();
@@ -112,7 +112,7 @@ describe('refresh token rotation [R-AUTH-04, R-AUTH-10]', () => {
     ]);
   });
 
-  it('treats two concurrent uses of one refresh token as reuse: one pair is issued, then the session ends', async () => {
+  it('treats two concurrent uses of one refresh token as reuse: one pair is issued, then the session ends [S-03]', async () => {
     const first = await login(await ctx.account());
     // Hold the token row until both requests wait for it, so they truly race (deterministic, no sleeps).
     const { promise: released, resolve: release } = Promise.withResolvers<undefined>();

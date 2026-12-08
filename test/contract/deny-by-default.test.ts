@@ -14,7 +14,7 @@ const implemented = specOperations.filter((operation) => !NOT_YET_IMPLEMENTED.ha
 const named = (operations: readonly SpecOperation[]) =>
   operations.map((operation) => [operation.operationId, operation]);
 
-describe('deny by default [R-AUTHZ-01, ADR-0010]', () => {
+describe('deny by default [R-AUTHZ-01, ADR-0010, E-01]', () => {
   let app: FastifyInstance;
   const publicRoutes = new Set<string>();
 

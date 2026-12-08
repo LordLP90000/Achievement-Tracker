@@ -323,7 +323,7 @@ describe('achievement edits, pause, resume and deletion [R-ACH-01/02/06/07/09, A
     expect(await detail(user, achievement.id)).toMatchObject({ title: 'Goal', status: 'completed' });
   });
 
-  it('needs If-Match (428, 400, 409 with the current version) and answers 404 for any other ID [ADR-0008, R-AUTHZ-02]', async () => {
+  it('needs If-Match (428, 400, 409 with the current version) and answers 404 for any other ID [ADR-0008, R-AUTHZ-02, R-OUT-03, T-07]', async () => {
     const owner = await goalUser(ctx);
     const intruder = await goalUser(ctx);
     const achievement = await achievementOf(owner);

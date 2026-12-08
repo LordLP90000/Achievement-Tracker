@@ -274,7 +274,7 @@ describe('export completeness against the data inventory [R-PRIV-05, R-PRIV-08, 
     expect(exportedTables.sort()).toEqual(Object.keys(SECTIONS).sort());
   });
 
-  it('lists in every record exactly the included columns: none missing, none excluded', () => {
+  it('lists in every record exactly the included columns: none missing, none excluded [I-24]', () => {
     for (const [table, section] of Object.entries(SECTIONS)) {
       const records = section(document);
       const expected = [...exportedColumns(inventory, table).map(keyOf), ...(NESTED[table] ?? [])].sort();

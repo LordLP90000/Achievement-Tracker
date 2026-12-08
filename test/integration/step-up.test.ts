@@ -123,7 +123,7 @@ describe('step-up', () => {
     )[0];
 
   describe('with the password and TOTP on [ADR-0019]', () => {
-    it('answers the password alone with 401 second-factor-required before checking it, and changes nothing', async () => {
+    it('answers the password alone with 401 second-factor-required before checking it, and changes nothing [S-17]', async () => {
       await enableTotp(token);
       const verified = ctx.verifyCount();
 
@@ -137,7 +137,7 @@ describe('step-up', () => {
       expect(await eventsOf('reauth_succeeded')).toEqual([]);
     });
 
-    it('asks for a code after all when TOTP was turned on while the password was checked', async () => {
+    it('asks for a code after all when TOTP was turned on while the password was checked [S-17]', async () => {
       await call('POST', '/v1/me/totp', token);
       ctx.afterPasswordVerified = async () => {
         ctx.afterPasswordVerified = undefined;
@@ -150,7 +150,7 @@ describe('step-up', () => {
       expect(await eventsOf('reauth_succeeded')).toEqual([]);
     });
 
-    it("steps up with the password and the app's current code, which is used up then", async () => {
+    it("steps up with the password and the app's current code, which is used up then [S-15]", async () => {
       const { secret } = await enableTotp(token);
       const code = totpCode(secret, ctx.clock.now());
 
@@ -161,7 +161,7 @@ describe('step-up', () => {
       expect(problemOf(await reauth(token, { password: account.password, totp_code: code }))).toEqual(INVALID);
     });
 
-    it('refuses a wrong code like a wrong password, audited as a failed second factor', async () => {
+    it('refuses a wrong code like a wrong password, audited as a failed second factor [S-16]', async () => {
       const { secret } = await enableTotp(token);
 
       const response = await reauth(token, {
@@ -188,7 +188,7 @@ describe('step-up', () => {
       expect((await reauth(token, { password: account.password, recovery_code: codes[0] })).statusCode).toBe(204);
     });
 
-    it('takes a recovery code once, audits it and tells the owner', async () => {
+    it('takes a recovery code once, audits it and tells the owner [S-16]', async () => {
       const { codes } = await enableTotp(token);
       const [code] = codes;
 
@@ -288,7 +288,7 @@ describe('step-up', () => {
       expect(session?.auth_method).toBe('password');
     });
 
-    it("refuses another account's passkey and a forged signature with the same 401, audited", async () => {
+    it("refuses another account's passkey and a forged signature with the same 401, audited [S-18]", async () => {
       const other = await ctx.account();
       const theirs = await addPasskey((await signIn(other)).token);
 
@@ -308,7 +308,7 @@ describe('step-up', () => {
       expect(their?.sign_count).toBe('1');
     });
 
-    it("refuses the account's own passkey under a user handle naming another account", async () => {
+    it("refuses the account's own passkey under a user handle naming another account [S-18]", async () => {
       const elsewhere = Buffer.from(randomUUID().replaceAll('-', ''), 'hex').toString('base64url');
 
       const response = await reauth(token, {
@@ -320,7 +320,7 @@ describe('step-up', () => {
       expect(await lastReauthAt()).toEqual(loggedInAt);
     });
 
-    it('refuses a counter that did not grow, audited as a possible clone', async () => {
+    it('refuses a counter that did not grow, audited as a possible clone [S-14]', async () => {
       const response = await reauth(token, { passkey: await signed(passkey, { origin: ORIGIN, counter: 1 }) });
 
       expect(problemOf(response)).toEqual(INVALID);
@@ -328,7 +328,7 @@ describe('step-up', () => {
       expect(await lastReauthAt()).toEqual(loggedInAt);
     });
 
-    it('uses each challenge once, also when it refuses the result', async () => {
+    it('uses each challenge once, also when it refuses the result [S-15]', async () => {
       const options = await requestOptions();
       const forged = assert(passkey, options, { origin: ORIGIN, signWith: otherKey() });
       const genuine = assert(passkey, options, { origin: ORIGIN });
@@ -384,7 +384,7 @@ describe('step-up and the backoff [R-AUTH-08, S-01]', () => {
     return answered;
   };
 
-  it('counts wrong codes, while the answer for a missing code neither counts nor resets them', async () => {
+  it('counts wrong codes, while the answer for a missing code neither counts nor resets them [S-16]', async () => {
     const account = await ctx.account();
     const { token } = await signIn(account);
     const { secret } = await enableTotp(token);

@@ -29,7 +29,7 @@ describe('encryptText and decryptText (field encryption, ADR-0006) [R-ENC-01]', 
 });
 
 describe('data keys (ADR-0006: plaintext data keys live only for one unit of work)', () => {
-  it('creates a guarded data key and its wrapped form, and wipes the key afterwards', async () => {
+  it('creates a guarded data key and its wrapped form, and wipes the key afterwards [I-11]', async () => {
     const dataKeys = await newDataKeys();
     const userId = randomUUID();
     let seen: Uint8Array = new Uint8Array();
@@ -51,7 +51,7 @@ describe('data keys (ADR-0006: plaintext data keys live only for one unit of wor
     expect(reopened).toBe('x');
   });
 
-  it('wipes an unwrapped key even when the work fails', async () => {
+  it('wipes an unwrapped key even when the work fails [I-11]', async () => {
     const dataKeys = await newDataKeys();
     const userId = randomUUID();
     const wrapped = await dataKeys.withNewKey(userId, (_key, created) => Promise.resolve(created));

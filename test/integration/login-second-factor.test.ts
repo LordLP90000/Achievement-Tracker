@@ -83,7 +83,7 @@ describe('login with a second factor', () => {
         order by created_at`
     ).map((row) => ({ ...row }));
 
-  it('answers a correct password with a 5-minute second-factor token instead of a session, stored as a hash', async () => {
+  it('answers a correct password with a 5-minute second-factor token instead of a session, stored as a hash [I-24]', async () => {
     const { account } = await enabledAccount();
     const sessionsBefore = (await sessionsOf(account.userId)).length;
 
@@ -103,7 +103,7 @@ describe('login with a second factor', () => {
     expect(await sessionsOf(account.userId)).toHaveLength(sessionsBefore);
   });
 
-  it('answers a wrong password with the same 401 as without TOTP [R-AUTH-07]', async () => {
+  it('answers a wrong password with the same 401 as without TOTP [R-AUTH-07, I-25]', async () => {
     const { account } = await enabledAccount();
 
     expect(problemOf(await login(account, `${account.password} wrong`))).toEqual({
@@ -139,7 +139,7 @@ describe('login with a second factor', () => {
     });
   });
 
-  it('accepts no code twice, also not in another login', async () => {
+  it('accepts no code twice, also not in another login [S-15]', async () => {
     const { account, secret } = await enabledAccount();
     const code = totpCode(secret, ctx.clock.now());
     const first = await firstStep(account);
@@ -163,7 +163,7 @@ describe('login with a second factor', () => {
     ).toBe(200);
   });
 
-  it('completes the login with a recovery code, which then never works again, audited and told to the owner', async () => {
+  it('completes the login with a recovery code, which then never works again, audited and told to the owner [S-16]', async () => {
     const { account, codes } = await enabledAccount();
     const [code] = codes;
     const { second_factor_token: token } = await firstStep(account);
@@ -186,7 +186,7 @@ describe('login with a second factor', () => {
     });
   });
 
-  it('keeps TOTP and the passkeys through a password reset, so a taken-over mailbox alone removes neither', async () => {
+  it('keeps TOTP and the passkeys through a password reset, so a taken-over mailbox alone removes neither [S-17]', async () => {
     const account = await ctx.account();
     const token = (await login(account)).json<{ access_token: string }>().access_token;
     const options = (await call('POST', '/v1/me/passkeys/options', token)).json<CreationOptions>();
@@ -219,7 +219,7 @@ describe('login with a second factor', () => {
     expect((await firstStep(account)).methods).toEqual(['totp']);
   });
 
-  it('takes at most 5 wrong codes per token, each audited, and then refuses even the right one', async () => {
+  it('takes at most 5 wrong codes per token, each audited, and then refuses even the right one [S-16]', async () => {
     const { account, secret } = await enabledAccount();
     const { second_factor_token: token } = await firstStep(account);
     const wrong = totpCode(secret, ctx.clock.now(), 5);
@@ -279,7 +279,7 @@ describe('login with a second factor', () => {
     ).toEqual({ status: 401, type: 'urn:questline:problem:invalid-token' });
   });
 
-  it('voids the token when the password changes, or TOTP is turned off, after the first step', async () => {
+  it('voids the token when the password changes, or TOTP is turned off, after the first step [S-17]', async () => {
     const { account, secret } = await enabledAccount();
     const pending = await firstStep(account);
     const done = await firstStep(account);
@@ -322,7 +322,7 @@ describe('login with a second factor', () => {
     expect((await login(renewed)).statusCode).toBe(200);
   });
 
-  it('lets one of two simultaneous uses of a token through, also with two different valid codes', async () => {
+  it('lets one of two simultaneous uses of a token through, also with two different valid codes [S-15]', async () => {
     const { account, secret, codes } = await enabledAccount();
     const { second_factor_token: token } = await firstStep(account);
 
@@ -335,7 +335,7 @@ describe('login with a second factor', () => {
     expect((await sessionsOf(account.userId)).filter((session) => session.auth_method !== 'password')).toHaveLength(1);
   });
 
-  it('lets one of two simultaneous uses of a token and code through', async () => {
+  it('lets one of two simultaneous uses of a token and code through [S-15]', async () => {
     const { account, secret } = await enabledAccount();
     const { second_factor_token: token } = await firstStep(account);
     const code = totpCode(secret, ctx.clock.now());
@@ -386,7 +386,7 @@ describe('login with a second factor, rate limited', () => {
     await ctx.close();
   });
 
-  it('counts wrong codes against the account backoff, so a new first step cannot reset them [S-01]', async () => {
+  it('counts wrong codes against the account backoff, so a new first step cannot reset them [S-01, S-16]', async () => {
     const account = await ctx.account();
     const login = () => ctx.post('/v1/auth/login', { email: account.email, password: account.password, client: 'ios' });
     const token = (await login()).json<{ access_token: string }>().access_token;

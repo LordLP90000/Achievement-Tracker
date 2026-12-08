@@ -84,7 +84,7 @@ afterEach(async () => {
 });
 
 describe('onePasswordConnectKekSource (ADR-0013) [R-ENC-05, E-11]', () => {
-  it('reads the KEK item with the Connect token and returns the key in guarded memory', async () => {
+  it('reads the KEK item with the Connect token and returns the key in guarded memory [I-17]', async () => {
     const stub = await connectStub(json(200, kekItem()));
 
     const kek = await source(stub.url)();

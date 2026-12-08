@@ -70,7 +70,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
   });
 
   describe('POST /v1/me/password', () => {
-    it('changes the password, keeps this session, ends every other one, audits it and notifies the owner', async () => {
+    it('changes the password, keeps this session, ends every other one, audits it and notifies the owner [E-02]', async () => {
       const account = await ctx.account();
       const other = await session(account);
       const current = await session(account);
@@ -159,7 +159,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
   });
 
   describe('POST /v1/auth/password/forgot', () => {
-    it('emails a 30-minute single-use reset token, stored only as a hash, and audits the request', async () => {
+    it('emails a 30-minute single-use reset token, stored only as a hash, and audits the request [S-07]', async () => {
       const account = await ctx.account();
 
       const response = await forgot(account.email.toUpperCase());
@@ -205,7 +205,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
   });
 
   describe('POST /v1/auth/password/reset', () => {
-    it('sets the new password, ends every session, audits it and notifies the owner [R-AUTH-05]', async () => {
+    it('sets the new password, ends every session, audits it and notifies the owner [R-AUTH-05, S-07, E-02]', async () => {
       const account = await ctx.account();
       const pairs = [await session(account), await session(account)];
       await forgot(account.email);
@@ -224,7 +224,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
       expect(await templatesTo(account.email)).toEqual(['verify_email', 'password_reset', 'password_changed_notice']);
     });
 
-    it('accepts a reset token once [R-AUTH-03]', async () => {
+    it('accepts a reset token once [R-AUTH-03, S-06, I-16]', async () => {
       const account = await ctx.account();
       await forgot(account.email);
       const token = await resetToken(account.email);
@@ -237,7 +237,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
       expect((await login(account.email, NEW_PASSWORD)).statusCode).toBe(200);
     });
 
-    it('accepts a reset token once also from two requests at the same time: one 204, one 401 [R-AUTH-03]', async () => {
+    it('accepts a reset token once also from two requests at the same time: one 204, one 401 [R-AUTH-03, S-06]', async () => {
       const account = await ctx.account();
       await forgot(account.email);
       const token = await resetToken(account.email);
@@ -262,7 +262,7 @@ describe('password change, forgot and reset [R-AUTH-02, R-AUTH-03, R-AUTH-05, R-
       expect((await login(account.email, NEW_PASSWORD)).statusCode).toBe(200);
     });
 
-    it('refuses a token older than 30 minutes, a superseded token and a token of another kind, without hashing [D-01]', async () => {
+    it('refuses a token older than 30 minutes, a superseded token and a token of another kind, without hashing [D-01, S-06, I-16]', async () => {
       const account = await ctx.account();
       await forgot(account.email);
       const superseded = await resetToken(account.email);

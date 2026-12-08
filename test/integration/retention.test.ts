@@ -208,7 +208,7 @@ describe('retention jobs', () => {
     expect(await left()).toEqual([]);
   });
 
-  it('deletes WebAuthn and second-factor challenges when their 5 minutes are over [ADR-0019]', async () => {
+  it('deletes WebAuthn and second-factor challenges when their 5 minutes are over [ADR-0019, D-11]', async () => {
     const account = await ctx.account();
     for (const offset of [0, 1]) {
       await ctx.admin.sql`

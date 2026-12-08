@@ -244,7 +244,7 @@ describe('gambles [R-GMB-01…05, Q-31, A-20, A-21, A-27, T-17]', () => {
     expect((await list(user, achievement.id, '?limit=0')).statusCode).toBe(400);
   });
 
-  it('replays a repeated placement and refuses its key for another achievement [ADR-0008]', async () => {
+  it('replays a repeated placement and refuses its key for another achievement [ADR-0008, R-OUT-03]', async () => {
     const user = await goalUser(ctx);
     await giveXp(user.userId, 250);
     const achievement = await achievementOf(user);

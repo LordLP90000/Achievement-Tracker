@@ -133,7 +133,7 @@ describe('passkeys of the account', () => {
   });
 
   describe('registration', () => {
-    it('stores a verified passkey with its encrypted name, audits it and tells the owner', async () => {
+    it('stores a verified passkey with its encrypted name, audits it and tells the owner [S-19]', async () => {
       const { response, passkey } = await add('iPhone');
 
       expect(response.statusCode).toBe(201);
@@ -276,7 +276,7 @@ describe('passkeys of the account', () => {
     ['ask for options', 'POST', '/v1/me/passkeys/options'],
     ['register', 'POST', '/v1/me/passkeys'],
     ['remove', 'DELETE', `/v1/me/passkeys/${randomUUID()}`],
-  ] as const)('requires the password within 10 minutes to %s [R-AUTH-06]', async (_label, method, url) => {
+  ] as const)('requires the password within 10 minutes to %s [R-AUTH-06, S-19]', async (_label, method, url) => {
     const body =
       method === 'POST' && url.endsWith('passkeys')
         ? { credential: register(await options(), { origin: ORIGIN }).credential }

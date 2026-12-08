@@ -49,7 +49,7 @@ describe('loadApiKeys (architecture §4.1) [R-ENC-02, R-ENC-05, R-SUP-04]', () =
     });
   });
 
-  it('names every missing variable', () => {
+  it('names every missing variable [E-07]', () => {
     expect(issuesOf(() => loadApiKeys({}, 'development'))).toEqual([
       'KEK_SOURCE: is required',
       'BLIND_INDEX_KEY: is required',
@@ -85,7 +85,7 @@ describe('loadApiKeys (architecture §4.1) [R-ENC-02, R-ENC-05, R-SUP-04]', () =
     expect(issuesOf(() => loadApiKeys({ ...devEnv, ...override }, 'development'))).toEqual([issue]);
   });
 
-  it('refuses one secret used for two purposes', () => {
+  it('refuses one secret used for two purposes [I-09]', () => {
     const shared = key();
 
     expect(issuesOf(() => loadApiKeys({ ...devEnv, BLIND_INDEX_KEY: shared, RATE_LIMIT_KEY: shared }, 'test'))).toEqual(

@@ -35,7 +35,7 @@ describe('emailBlindIndex [R-ENC-02]', () => {
     expect(emailBlindIndex(KEY, 'alice@example.test')).not.toEqual(emailBlindIndex(KEY, 'bob@example.test'));
   });
 
-  it('depends on the key, so a database dump alone does not reveal which address an index belongs to', () => {
+  it('depends on the key, so a database dump alone does not reveal which address an index belongs to [I-09]', () => {
     expect(emailBlindIndex(randomBytes(32), 'alice@example.test')).not.toEqual(
       emailBlindIndex(KEY, 'alice@example.test'),
     );

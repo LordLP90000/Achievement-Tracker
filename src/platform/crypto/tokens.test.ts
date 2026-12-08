@@ -6,7 +6,7 @@ import { issueToken, ONE_TIME_TOKEN_LIFETIME_MS, TOKEN_KINDS, tokenHash, type To
 const CONTRACT_PATTERN = /^ql_[a-z]{2}_[\w-]{43}$/;
 const kinds = Object.keys(TOKEN_KINDS) as TokenKind[];
 
-describe('issueToken (ADR-0004) [R-AUTH-03, R-AUTH-04]', () => {
+describe('issueToken (ADR-0004) [R-AUTH-03, R-AUTH-04, S-05]', () => {
   it.each([
     ['access', 'ql_at_'],
     ['refresh', 'ql_rt_'],
@@ -39,13 +39,13 @@ describe('issueToken (ADR-0004) [R-AUTH-03, R-AUTH-04]', () => {
 });
 
 describe('tokenHash', () => {
-  it.each(kinds)('accepts a well-formed %s token and returns the same digest as at issue time', (kind) => {
+  it.each(kinds)('accepts a well-formed %s token and returns the same digest as at issue time [S-05]', (kind) => {
     const { token, hash } = issueToken(kind);
 
     expect(tokenHash(kind, token)).toEqual(hash);
   });
 
-  it('refuses a token of another kind, so a refresh token can never be used as an access token', () => {
+  it('refuses a token of another kind, so a refresh token can never be used as an access token [S-05]', () => {
     for (const presentedKind of kinds) {
       const { token } = issueToken(presentedKind);
       for (const expectedKind of kinds.filter((kind) => kind !== presentedKind)) {

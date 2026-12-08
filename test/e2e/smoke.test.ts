@@ -342,7 +342,7 @@ describe('container smoke test', () => {
     expect(stdout).toContain('"email_delivery":"on"');
   });
 
-  it('runs the mail catcher with TLS-only SMTP and its web UI on 127.0.0.1 only [E-12, Q-45]', async () => {
+  it('runs the mail catcher with TLS-only SMTP and its web UI on 127.0.0.1 only [E-12, Q-45, I-23]', async () => {
     const { stdout: published } = await compose('port', 'mailpit', '8025');
     const { stdout: probe } = await compose('exec', '-T', 'worker', '/nodejs/bin/node', '-e', PLAINTEXT_SMTP_PROBE);
 
@@ -381,7 +381,7 @@ describe('container smoke test', () => {
     for (const value of [email, password]) expect(logs.stdout + logs.stderr).not.toContain(value);
   });
 
-  it('takes a new user from sign-up through the emailed link to their stats, data export and account deletion: the app journey [Q-45, R-PRIV-05, R-PRIV-06]', async () => {
+  it('takes a new user from sign-up through the emailed link to their stats, data export and account deletion: the app journey [Q-45, R-PRIV-05, R-PRIV-06, I-23]', async () => {
     const email = `journey-${randomBytes(6).toString('hex')}@example.test`;
     const password = acceptedPassword();
     const today = zurichDate(new Date());

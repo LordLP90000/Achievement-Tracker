@@ -54,7 +54,7 @@ describe('rate limits versus the contract [R-AUTH-08, Q-30, ADR-0010]', () => {
     });
 
     it.each(implemented.map((operation) => [operation.operationId, operation] as const))(
-      '%s: per user when authenticated, per client network when public',
+      '%s: per user when authenticated, per client network when public [D-11]',
       async (_operationId, operation: SpecOperation) => {
         taken.length = 0;
         await app.inject({

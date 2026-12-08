@@ -34,7 +34,7 @@ describe('quest states [R-QST-02, R-QST-04]', () => {
   });
 });
 
-describe('prerequisites: same achievement, no cycles, chains of at most 20 links [R-QST-02, A-16]', () => {
+describe('prerequisites: same achievement, no cycles, chains of at most 20 links [R-QST-02, A-16, T-08]', () => {
   /** `chain(n)` = q0 ← q1 ← … ← qn: q1 requires q0 and so on. */
   const chain = (links: number) =>
     new Map<string, string | null>(

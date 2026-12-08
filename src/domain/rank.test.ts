@@ -190,7 +190,7 @@ describe('rank bonus [R-RANK-03, Q-31, A-34]', () => {
   });
 });
 
-describe('the deadline of an attempt [Q-31, A-35]', () => {
+describe('the deadline of an attempt [Q-31, A-35, T-18]', () => {
   it('starts as the first target date, moves earlier with an earlier date, and ignores later or removed dates', () => {
     expect(deadlineAfterTargetChange(null, null)).toBeNull();
     expect(deadlineAfterTargetChange(null, '2026-12-01')).toBe('2026-12-01');

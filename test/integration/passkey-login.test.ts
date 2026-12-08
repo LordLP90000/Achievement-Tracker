@@ -93,7 +93,7 @@ describe('passkey sign-in', () => {
         where user_id is null and event_type = 'login_failed' and metadata = '{"method": "passkey"}'::jsonb`
     )[0]?.count;
 
-  it('hands out request options with a fresh challenge that names no account', async () => {
+  it('hands out request options with a fresh challenge that names no account [I-25]', async () => {
     const options = await requestOptions();
 
     expect(options).toEqual({
@@ -129,7 +129,7 @@ describe('passkey sign-in', () => {
     expect(await stored()).toMatchObject({ sign_count: '2', backed_up: false });
   });
 
-  it('uses each challenge once', async () => {
+  it('uses each challenge once [S-15]', async () => {
     const options = await requestOptions();
     const first = assert(passkey, options, { origin: ORIGIN });
     const second = assert(passkey, options, { origin: ORIGIN });
@@ -138,7 +138,7 @@ describe('passkey sign-in', () => {
     refusedLike(await ctx.post('/v1/auth/passkey/login', { credential: second, client: 'ios' }));
   });
 
-  it('uses up the challenge of a refused result as well', async () => {
+  it('uses up the challenge of a refused result as well [S-15]', async () => {
     const options = await requestOptions();
     const forged = assert(passkey, options, { origin: ORIGIN, signWith: otherKey() });
     const genuine = assert(passkey, options, { origin: ORIGIN });
@@ -162,7 +162,7 @@ describe('passkey sign-in', () => {
     ['another relying party', { rpId: 'evil.test' }],
     ['no user verification', { userVerified: false }],
     ['a forged signature', { signWith: otherKey() }],
-  ])('refuses %s with the uniform 401 and audits it [R-AUTH-07]', async (_label, settings) => {
+  ])('refuses %s with the uniform 401 and audits it [R-AUTH-07, S-13]', async (_label, settings) => {
     refusedLike(await signIn(settings));
 
     expect(await stored()).toMatchObject({ sign_count: '1', last_used_at: null });
@@ -188,7 +188,7 @@ describe('passkey sign-in', () => {
     expect(await eventsOf('login_failed')).toEqual([FAILED]);
   });
 
-  it("refuses a passkey of another account under this account's user handle", async () => {
+  it("refuses a passkey of another account under this account's user handle [S-18]", async () => {
     const other = await ctx.account();
     const theirs = await addPasskey(await passwordLogin(other));
 
@@ -196,7 +196,7 @@ describe('passkey sign-in', () => {
     expect(await eventsOf('login_failed')).toEqual([FAILED]);
   });
 
-  it("finds only the account's own credential by its own condition, where no policy restricts it", async () => {
+  it("finds only the account's own credential by its own condition, where no policy restricts it [S-18]", async () => {
     const theirs = await addPasskey(await passwordLogin(await ctx.account()));
     const find = (credentialId: Buffer) =>
       inTransaction(createDatabase(ctx.admin), (tx) => findPasskeyByCredential(tx, account.userId, credentialId));
@@ -205,7 +205,7 @@ describe('passkey sign-in', () => {
     expect(await find(theirs.credentialId)).toBeUndefined();
   });
 
-  it('takes a challenge for 5 minutes, not longer, and refuses a registration challenge', async () => {
+  it('takes a challenge for 5 minutes, not longer, and refuses a registration challenge [S-15]', async () => {
     const fresh = await requestOptions();
     ctx.clock.advance({ milliseconds: 5 * MINUTE - 1 });
     expect(
@@ -233,7 +233,7 @@ describe('passkey sign-in', () => {
     refusedLike(await ctx.post('/v1/auth/passkey/login', { credential: misused, client: 'ios' }));
   });
 
-  it('refuses a counter that did not grow, as a possible clone, and audits it', async () => {
+  it('refuses a counter that did not grow, as a possible clone, and audits it [S-14]', async () => {
     refusedLike(await signIn({ counter: 1 }));
 
     expect(await eventsOf('passkey_clone_suspected')).toEqual([

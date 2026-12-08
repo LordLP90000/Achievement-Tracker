@@ -193,7 +193,7 @@ describe('loadApiConfig', () => {
     });
   });
 
-  it('refuses to start without required variables and names each of them [R-SUP-04, E-08]', () => {
+  it('refuses to start without required variables and names each of them [R-SUP-04, E-08, E-07]', () => {
     const error = configErrorOf(() => loadApiConfig({}));
 
     expect(error.issues).toEqual(['APP_ENV: is required', 'DATABASE_URL_APP: is required']);
@@ -271,7 +271,7 @@ describe('loadApiConfig', () => {
       'questline.example',
       'questline.invalid',
       'questline.local',
-    ])('refuses the reserved domain %s as the RP ID', (rpId) => {
+    ])('refuses the reserved domain %s as the RP ID [S-13]', (rpId) => {
       const env = { ...productionApiEnv, WEBAUTHN_RP_ID: rpId, WEBAUTHN_ORIGINS: `https://${rpId}` };
 
       expect(configErrorOf(() => loadApiConfig(env)).issues).toEqual([
@@ -291,7 +291,7 @@ describe('loadApiConfig', () => {
     it.each([
       ['without sslmode', `postgres://questline_app:${STRONG_PASSWORD}@db.internal:5432/questline`],
       ['with sslmode=require', `postgres://questline_app:${STRONG_PASSWORD}@db/questline?sslmode=require`],
-    ])('refuses a database URL %s', (_label, url) => {
+    ])('refuses a database URL %s [I-08]', (_label, url) => {
       const error = configErrorOf(() => loadApiConfig({ ...productionApiEnv, DATABASE_URL_APP: url }));
 
       expect(error.issues).toEqual(['DATABASE_URL_APP: must use sslmode=verify-full in production']);

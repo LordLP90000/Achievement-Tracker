@@ -147,7 +147,7 @@ describe('rate limits [R-AUTH-08, ADR-0009, S-01, D-04, D-05, I-19, A-31]', () =
   });
 
   describe('per address and per user on requests that send email [D-05, A-25]', () => {
-    it('sends at most 3 emails an hour to one address, registered or not, and refuses the 4th request', async () => {
+    it('sends at most 3 emails an hour to one address, registered or not, and refuses the 4th request [S-07]', async () => {
       const account = await ctx.account({ verified: false });
       const resend = (email: string) => post('/v1/auth/resend-verification', { email }, nextIp());
       const unknown = `nobody-${randomUUID().slice(0, 8)}@example.test`;

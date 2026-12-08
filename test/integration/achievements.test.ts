@@ -173,7 +173,7 @@ describe('achievements [R-ACH-01/02/08, R-PRIV-04, R-AUTHZ-02, ADR-0008]', () =>
     expect(await stored(userId)).toEqual([]);
   });
 
-  it('replays a repeated create and refuses its key for another body [ADR-0008, T-13]', async () => {
+  it('replays a repeated create and refuses its key for another body [ADR-0008, T-13, R-OUT-03]', async () => {
     const { userId, token } = await user();
     const key = randomUUID();
     const first = await create(token, FULL, key);

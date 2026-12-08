@@ -7,7 +7,7 @@ const FORMAT = /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/;
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest();
 
 describe('recovery codes (ADR-0019)', () => {
-  it('issues 10 codes of 80 bits each, in groups of four Crockford base32 characters', () => {
+  it('issues 10 codes of 80 bits each, in groups of four Crockford base32 characters [S-16]', () => {
     const codes = issueRecoveryCodes();
 
     expect(RECOVERY_CODES).toEqual({ count: 10, randomBytes: 10 });
@@ -16,7 +16,7 @@ describe('recovery codes (ADR-0019)', () => {
     expect(new Set(codes.map(({ code }) => code)).size).toBe(10);
   });
 
-  it('hands out the SHA-256 digest of each code for storage, never the code itself', () => {
+  it('hands out the SHA-256 digest of each code for storage, never the code itself [S-16]', () => {
     for (const { code, hash } of issueRecoveryCodes()) {
       expect(hash).toEqual(sha256(`ql_rc_${code.replaceAll('-', '')}`));
       expect(recoveryCodeHash(code)).toEqual(hash);

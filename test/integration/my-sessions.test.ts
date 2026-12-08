@@ -104,7 +104,7 @@ describe('my sessions and re-authentication [R-AUTH-05, R-AUTH-06, R-AUTHZ-02, Q
   });
 
   describe('DELETE /v1/me/sessions/{sessionId}', () => {
-    it('revokes another of my sessions: its tokens stop working, mine keep working, the revocation is audited', async () => {
+    it('revokes another of my sessions: its tokens stop working, mine keep working, the revocation is audited [E-02]', async () => {
       const account = await ctx.account();
       const mine = await login(account);
       const other = await login(account);

@@ -77,7 +77,7 @@ describe('access tokens, logout and logout-all [R-AUTH-04, R-AUTH-05, R-AUTH-10,
     expect((await whoami(bearer(pair.refresh_token))).statusCode).toBe(401);
   });
 
-  it('accepts an access token for 15 minutes, not a second longer [R-AUTH-10]', async () => {
+  it('accepts an access token for 15 minutes, not a second longer [R-AUTH-10, S-04]', async () => {
     const pair = await login(await ctx.account());
 
     ctx.clock.advance({ minutes: 14, seconds: 59 });
@@ -94,7 +94,7 @@ describe('access tokens, logout and logout-all [R-AUTH-04, R-AUTH-05, R-AUTH-10,
     expect((await whoami(bearer(next.access_token))).statusCode).toBe(200);
   });
 
-  it('refuses the access token of a revoked or expired session even if its tokens were not deleted', async () => {
+  it('refuses the access token of a revoked or expired session even if its tokens were not deleted [S-04, E-02]', async () => {
     const revoked = await login(await ctx.account());
     const expired = await login(await ctx.account());
     ctx.clock.advance({ minutes: 1 });
@@ -106,7 +106,7 @@ describe('access tokens, logout and logout-all [R-AUTH-04, R-AUTH-05, R-AUTH-10,
     expect((await whoami(bearer(expired.access_token))).statusCode).toBe(401);
   });
 
-  it('logs out the current session only: revoked, tokens deleted, audited [R-AUTH-05]', async () => {
+  it('logs out the current session only: revoked, tokens deleted, audited [R-AUTH-05, E-02]', async () => {
     const account = await ctx.account();
     const current = await login(account);
     const other = await login(account);
@@ -124,7 +124,7 @@ describe('access tokens, logout and logout-all [R-AUTH-04, R-AUTH-05, R-AUTH-10,
     expect(events.map((row) => ({ ...row }))).toEqual([{ session_id: current.session_id, metadata: {} }]);
   });
 
-  it('logs out every session of the user and no one else [R-AUTH-05]', async () => {
+  it('logs out every session of the user and no one else [R-AUTH-05, E-02]', async () => {
     const account = await ctx.account();
     const sessions = [await login(account), await login(account), await login(account)];
     const stranger = await login(await ctx.account());

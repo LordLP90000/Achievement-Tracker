@@ -102,7 +102,7 @@ describe('GET and PATCH /v1/me [R-PRIV-01, R-AUTHZ-04, ADR-0008, A-01]', () => {
     expect(await userRow(account.userId)).toMatchObject({ nickname_enc: null });
   });
 
-  it('requires If-Match: 428 without it, nothing changed', async () => {
+  it('requires If-Match: 428 without it, nothing changed [T-07]', async () => {
     const account = await ctx.account();
 
     const response = await patchMe(await session(account), { week_start: 'saturday' });
@@ -112,7 +112,7 @@ describe('GET and PATCH /v1/me [R-PRIV-01, R-AUTHZ-04, ADR-0008, A-01]', () => {
     expect(await userRow(account.userId)).toMatchObject({ week_start: 'monday', version: 2 });
   });
 
-  it('refuses a stale version with 409 and the current version, nothing changed', async () => {
+  it('refuses a stale version with 409 and the current version, nothing changed [R-OUT-03, T-07]', async () => {
     const account = await ctx.account();
 
     const response = await patchMe(await session(account), { week_start: 'saturday' }, '"1"');

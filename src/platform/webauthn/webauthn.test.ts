@@ -57,7 +57,7 @@ const tamper = (credential: Record<string, unknown>, change: (copy: Record<strin
 };
 
 describe('WebAuthn challenges [ADR-0019]', () => {
-  it('issues 32 random bytes as unpadded base64url and keeps only their SHA-256', () => {
+  it('issues 32 random bytes as unpadded base64url and keeps only their SHA-256 [S-15]', () => {
     const first = issueChallenge();
     const second = issueChallenge();
 
@@ -198,7 +198,7 @@ describe('passkey registration [ADR-0019, R-AUTH-01]', () => {
     ['an algorithm the options did not offer (ES384)', { algorithm: 'ES384' as const }],
     ['a credential ID over 1 023 bytes', { credentialIdBytes: 1024 }],
     ['a public key over 2 048 bytes', { publicKeyBytes: 2049 }],
-  ])('refuses a registration with %s', async (_label, settings) => {
+  ])('refuses a registration with %s [S-13]', async (_label, settings) => {
     const options = registrationOptions();
     const { credential } = register(options, { origin: ORIGIN, ...settings });
 
@@ -312,7 +312,7 @@ describe('passkey sign-in [ADR-0019, R-AUTH-01, S-01]', () => {
     },
   );
 
-  it('accepts the counter 0 again and again from an authenticator that always reports 0', async () => {
+  it('accepts the counter 0 again and again from an authenticator that always reports 0 [S-14]', async () => {
     const { passkey, stored } = await registered({ count: 'zero' });
 
     for (let round = 0; round < 2; round += 1) {
@@ -325,7 +325,7 @@ describe('passkey sign-in [ADR-0019, R-AUTH-01, S-01]', () => {
     ['the same counter', 5, 5],
     ['a lower counter', 5, 3],
     ['0 after counting', 5, 0],
-  ])('reports a possible clone for a valid signature with %s', async (_label, storedCount, reported) => {
+  ])('reports a possible clone for a valid signature with %s [S-14]', async (_label, storedCount, reported) => {
     const { passkey, stored } = await registered();
     const { challenge, credential } = signIn(passkey, { origin: ORIGIN, counter: reported });
 
@@ -334,7 +334,7 @@ describe('passkey sign-in [ADR-0019, R-AUTH-01, S-01]', () => {
     });
   });
 
-  it('calls a forged signature invalid, not a clone, whatever counter it reports', async () => {
+  it('calls a forged signature invalid, not a clone, whatever counter it reports [S-14]', async () => {
     const { passkey, stored } = await registered();
     const { challenge, credential } = signIn(passkey, { origin: ORIGIN, counter: 3, signWith: otherKey() });
 
@@ -351,7 +351,7 @@ describe('passkey sign-in [ADR-0019, R-AUTH-01, S-01]', () => {
     ['no user verification', { userVerified: false }],
     ['no user presence', { userPresent: false }],
     ['a forged signature', { signWith: otherKey() }],
-  ])('refuses a sign-in with %s', async (_label, settings) => {
+  ])('refuses a sign-in with %s [S-13]', async (_label, settings) => {
     const { passkey, stored } = await registered();
     const { challenge, credential } = signIn(passkey, { origin: ORIGIN, ...settings });
 

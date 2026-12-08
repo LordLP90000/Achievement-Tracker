@@ -88,7 +88,7 @@ describe('two-factor authentication: TOTP and recovery codes', () => {
   };
 
   describe('starting', () => {
-    it('hands out a new secret once, for an authenticator app, and changes nothing for login yet', async () => {
+    it('hands out a new secret once, for an authenticator app, and changes nothing for login yet [I-24]', async () => {
       const response = await call('POST', '/v1/me/totp');
 
       expect(response.statusCode).toBe(200);
@@ -123,7 +123,7 @@ describe('two-factor authentication: TOTP and recovery codes', () => {
   });
 
   describe('confirming', () => {
-    it('turns TOTP on with a current code and returns 10 recovery codes, stored only as digests [R-AUTH-03]', async () => {
+    it('turns TOTP on with a current code and returns 10 recovery codes, stored only as digests [R-AUTH-03, I-24]', async () => {
       const { secret } = await start();
       const code = totpCode(secret, ctx.clock.now());
 
@@ -216,7 +216,7 @@ describe('two-factor authentication: TOTP and recovery codes', () => {
   });
 
   describe('replacing recovery codes', () => {
-    it('issues 10 new codes and voids the old ones', async () => {
+    it('issues 10 new codes and voids the old ones [S-19]', async () => {
       const { codes: old } = await enable();
       const before = await recoveryHashes();
 
@@ -245,7 +245,7 @@ describe('two-factor authentication: TOTP and recovery codes', () => {
   });
 
   describe('turning off', () => {
-    it('deletes the secret and the recovery codes', async () => {
+    it('deletes the secret and the recovery codes [S-19]', async () => {
       await enable();
 
       const response = await call('DELETE', '/v1/me/totp');
@@ -273,7 +273,7 @@ describe('two-factor authentication: TOTP and recovery codes', () => {
     ['confirm', 'POST', '/v1/me/totp/confirm', { code: '123456' }],
     ['replace codes', 'POST', '/v1/me/recovery-codes', undefined],
     ['turn off', 'DELETE', '/v1/me/totp', undefined],
-  ] as const)('requires the password within 10 minutes to %s [R-AUTH-06]', async (_label, method, url, body) => {
+  ] as const)('requires the password within 10 minutes to %s [R-AUTH-06, S-19]', async (_label, method, url, body) => {
     ctx.clock.advance({ milliseconds: 10 * MINUTE });
 
     expectProblem(await call(method, url, body), 403, 'reauthentication-required');

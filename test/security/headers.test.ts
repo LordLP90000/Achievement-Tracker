@@ -43,7 +43,7 @@ describe('security headers [R-TLS-01, R-TLS-02, I-07]', () => {
     await app.close();
   });
 
-  it.each(responseClasses)('are set on a %s', async (_label, request, status) => {
+  it.each(responseClasses)('are set on a %s [S-04, I-08]', async (_label, request, status) => {
     const response = await app.inject(request);
 
     expect(response.statusCode).toBe(status);

@@ -287,7 +287,7 @@ describe('quests [R-QST-01…06, R-XP-02, R-IN-01, A-05, A-28, Q-34]', () => {
     expect(refused.json()).toMatchObject({ type: 'urn:questline:problem:consent-required' });
   });
 
-  it('replays a repeated create and refuses its key for another body [ADR-0008]', async () => {
+  it('replays a repeated create and refuses its key for another body [ADR-0008, R-OUT-03]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const key = randomUUID();
@@ -390,7 +390,7 @@ describe('quests [R-QST-01…06, R-XP-02, R-IN-01, A-05, A-28, Q-34]', () => {
     expect(await stored(achievementId)).toEqual([]);
   });
 
-  it('refuses a prerequisite from another achievement, which looks unknown [R-QST-02, A-16]', async () => {
+  it('refuses a prerequisite from another achievement, which looks unknown [R-QST-02, A-16, T-08]', async () => {
     const user = await goalUser(ctx);
     const elsewhere = (
       await createQuest(user, await achievementOf(user), { title: 'Elsewhere', type: 'one_time', size: 'S' })
@@ -410,7 +410,7 @@ describe('quests [R-QST-01…06, R-XP-02, R-IN-01, A-05, A-28, Q-34]', () => {
     });
   });
 
-  it('locks a quest behind its prerequisite and refuses chains of more than 20 links [R-QST-02, A-16]', async () => {
+  it('locks a quest behind its prerequisite and refuses chains of more than 20 links [R-QST-02, A-16, T-08]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     let previous: string | undefined;

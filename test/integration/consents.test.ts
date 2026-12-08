@@ -44,7 +44,7 @@ describe('consents [R-PRIV-04, R-AUTHZ-02, A-14]', () => {
     await ctx.close();
   });
 
-  it('records an explicit, versioned consent and audits it', async () => {
+  it('records an explicit, versioned consent and audits it [R-04]', async () => {
     const account = await ctx.account();
 
     const response = await grant(await session(account));
@@ -81,7 +81,7 @@ describe('consents [R-PRIV-04, R-AUTHZ-02, A-14]', () => {
     expect(await list(pair)).toHaveLength(1);
   });
 
-  it('withdraws the active consent, keeps the history, audits it and allows a new grant later', async () => {
+  it('withdraws the active consent, keeps the history, audits it and allows a new grant later [R-04]', async () => {
     const account = await ctx.account();
     const pair = await session(account);
     await grant(pair);

@@ -211,7 +211,7 @@ describe('registration and email verification [R-AUTH-02, R-AUTH-03, R-AUTH-09, 
       ]);
     });
 
-    it('answers a replayed token with 204 and changes nothing (the contract makes verification idempotent)', async () => {
+    it('answers a replayed token with 204 and changes nothing (the contract makes verification idempotent) [S-06]', async () => {
       const email = newEmail();
       await register(valid(email));
       const token = await tokenOf(email);
@@ -226,7 +226,7 @@ describe('registration and email verification [R-AUTH-02, R-AUTH-03, R-AUTH-09, 
       expect(events?.count).toBe('1');
     });
 
-    it('refuses an unknown token, a token of another kind and a token older than 30 minutes with 401 [R-AUTH-03]', async () => {
+    it('refuses an unknown token, a token of another kind and a token older than 30 minutes with 401 [R-AUTH-03, S-06]', async () => {
       const email = newEmail();
       await register(valid(email));
       const token = await tokenOf(email);
@@ -262,7 +262,7 @@ describe('registration and email verification [R-AUTH-02, R-AUTH-03, R-AUTH-09, 
   });
 
   describe('POST /v1/auth/resend-verification', () => {
-    it('sends a new token that supersedes the previous one [R-AUTH-03]', async () => {
+    it('sends a new token that supersedes the previous one [R-AUTH-03, S-06]', async () => {
       const email = newEmail();
       await register(valid(email));
       const first = await tokenOf(email);

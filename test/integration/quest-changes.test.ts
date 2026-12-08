@@ -160,7 +160,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     expect(cleared.json<Effects>().quest).toMatchObject({ notes: null, version: 3 });
   });
 
-  it('moves a completed quest’s XP with its size [R-XP-01, R-XP-02]', async () => {
+  it('moves a completed quest’s XP with its size [R-XP-01, R-XP-02, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const done = await createQuest(user, achievementId, { size: 'S' });
@@ -210,7 +210,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     });
   });
 
-  it('needs If-Match: 428 without, 400 for anything but one version, 409 with the current version when stale [ADR-0008]', async () => {
+  it('needs If-Match: 428 without, 400 for anything but one version, 409 with the current version when stale [ADR-0008, R-OUT-03, T-07]', async () => {
     const user = await goalUser(ctx);
     const quest = await createQuest(user, await achievementOf(user), { title: 'Versioned' });
 
@@ -344,7 +344,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
       'would make a cycle',
     ],
   ])(
-    'refuses %s with 422 and changes nothing [A-05, A-16, A-28, R-QST-02…05]',
+    'refuses %s with 422 and changes nothing [A-05, A-16, A-28, R-QST-02…05, T-08]',
     async (_case, name, body, pointer, message) => {
       const user = await goalUser(ctx);
       const achievementId = await achievementOf(user);
@@ -373,7 +373,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     },
   );
 
-  it('fixes a running habit’s settings and prerequisite, keeps the rest editable, and keeps an omitted start date [Q-37, Q-38, Q-41]', async () => {
+  it('fixes a running habit’s settings and prerequisite, keeps the rest editable, and keeps an omitted start date [Q-37, Q-38, Q-41, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const other = await createQuest(user, achievementId, { title: 'Other' });
@@ -514,7 +514,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     });
   });
 
-  it('keeps a completed quest’s target values, while its unit may change or go [A-37, Q-41]', async () => {
+  it('keeps a completed quest’s target values, while its unit may change or go [A-37, Q-41, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const target = await createQuest(user, achievementId, {
@@ -556,7 +556,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     expect(await questRow(target.id)).toMatchObject({ unit_enc: null, version: 5 });
   });
 
-  it('completes an open target quest whose new target its value already reaches [R-QST-05, R-QST-07]', async () => {
+  it('completes an open target quest whose new target its value already reaches [R-QST-05, R-QST-07, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const target = await createQuest(user, achievementId, {
@@ -603,7 +603,7 @@ describe('quest edits and deletions [R-QST-07, R-QST-08, Q-12, Q-37, Q-38, Q-41,
     });
   });
 
-  it('deletes a quest with its check-ins, revokes its XP and detaches the quests that required it [R-QST-08, Q-12]', async () => {
+  it('deletes a quest with its check-ins, revokes its XP and detaches the quests that required it [R-QST-08, Q-12, T-15]', async () => {
     const user = await goalUser(ctx);
     const achievementId = await achievementOf(user);
     const first = await createQuest(user, achievementId, { title: 'First' });

@@ -17,9 +17,16 @@ one automated test, deterministic tests only.
    tested separately against a local Connect stub and a local SMTP test server (ADR-0013, ADR-0014).
 4. **Meaningful assertions.** Coverage is a signal; every test asserts observable behaviour (response, DB state,
    side effects), not implementation details.
-5. **Traceability.** Test titles carry the IDs they prove (`R-AUTH-04`, `S-03`, …). A traceability test parses
-   `docs/requirements.md` and `docs/security/threat-model.md` and fails if any security/privacy requirement or
-   threat ID has no test referencing it.
+5. **Traceability.** Test titles carry the IDs they prove in square brackets, as an ID, a range or a list with
+   slashes (`[R-AUTH-04, S-03]`, `[R-QST-01…06]`, `[R-ACH-01/02/08]`). `test/security/traceability.test.ts` reads
+   the titles of every test file and the tables of `docs/requirements.md` §3–4 and `docs/security/threat-model.md`
+   §3. It fails if a security or privacy requirement or a threat is neither in the title of a test or a block that
+   is not marked `.skip` or `.todo`, itself or by a block around it, nor in its list of IDs without a test, each
+   there with its reason; and if the brackets of a title hold an ID that the two documents do not define, or what
+   looks like an ID and is not written as one. Its limits: it reads titles and runs nothing. That the test under a
+   title proves the ID is checked by review, not by this test; a title under `runIf` or `skipIf` counts whatever
+   its condition; the titles of the end-to-end test count although `npm test` does not run it. The requirements
+   that stand in the list against the rule of the status line are open item O-26.
 6. **Flaky = broken.** `retry: 0`. A flaky test is fixed or reported to the PM; it is never quarantined silently.
 
 ## 2. Layers

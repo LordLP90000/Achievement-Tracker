@@ -63,7 +63,7 @@ describe('email templates [A-19, S-11]', () => {
     }
   });
 
-  it('puts no link and no address of any kind into notices, so they cannot be used for phishing', () => {
+  it('puts no link and no address of any kind into notices, so they cannot be used for phishing [S-19]', () => {
     for (const locale of LOCALES) {
       for (const template of NOTICE_TEMPLATES) {
         const { subject, text } = renderEmail({ template }, locale);

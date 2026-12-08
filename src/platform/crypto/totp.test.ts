@@ -50,7 +50,7 @@ describe('TOTP (RFC 6238): SHA-1, 6 digits, 30-second steps [ADR-0019]', () => {
     ]);
   });
 
-  it('accepts the code of the current step and of one step either side, for a clock that drifts [RFC 6238 §5.2]', () => {
+  it('accepts the code of the current step and of one step either side, for a clock that drifts [RFC 6238 §5.2, S-16]', () => {
     const now = at(1234567890);
     const step = totpStep(now);
 
@@ -61,7 +61,7 @@ describe('TOTP (RFC 6238): SHA-1, 6 digits, 30-second steps [ADR-0019]', () => {
     expect(acceptTotp(RFC_SECRET, hotp(RFC_SECRET, step + 2), now, null)).toBeUndefined();
   });
 
-  it('never accepts a code twice: not for the step last accepted, nor for an earlier one [RFC 6238 §5.2]', () => {
+  it('never accepts a code twice: not for the step last accepted, nor for an earlier one [RFC 6238 §5.2, S-15]', () => {
     const now = at(1234567890);
     const step = totpStep(now);
     const code = hotp(RFC_SECRET, step);
@@ -73,7 +73,7 @@ describe('TOTP (RFC 6238): SHA-1, 6 digits, 30-second steps [ADR-0019]', () => {
   });
 
   it.each(['', '12345', '1234567', '12345a', ' 755224', '755224 ', '７５５２２４', '-55224'])(
-    'refuses %j, which cannot be a code',
+    'refuses %j, which cannot be a code [S-16]',
     (code) => {
       expect(acceptTotp(RFC_SECRET, code, at(0), null)).toBeUndefined();
     },
