@@ -38,10 +38,36 @@ function headerValue(schema: Node, raw: string): unknown {
   return schema['type'] === 'integer' || schema['type'] === 'number' ? Number(raw) : raw;
 }
 
+/** The headers that keep a response out of every cache (R-TLS-02, I-07). */
+const NO_CACHING: readonly (readonly [name: string, value: string])[] = [
+  ['Cache-Control', 'no-store'],
+  ['Pragma', 'no-cache'],
+];
+
+/** Fails unless the response carries both caching headers with exactly the values of R-TLS-02. */
+function assertNotCacheable(what: string, response: LightMyRequestResponse): void {
+  for (const [headerName, required] of NO_CACHING) {
+    const actual = response.headers[headerName.toLowerCase()];
+    if (actual === required) continue;
+    const found = actual === undefined ? 'missing' : JSON.stringify(actual);
+    fail(
+      `${what}: header ${headerName} is ${found}, not "${required}": ` +
+        'the server sends it on every response (R-TLS-02 requires it on every authenticated one)',
+    );
+  }
+}
+
 /**
  * Validates a response against openapi/openapi.yaml (ADR-0010): the status must be documented, documented
  * headers present and valid, and the body valid for its media type. Unknown routes must answer with the generic
  * 404 problem; test-only routes (`/__test/*`) are outside the contract.
+ *
+ * Every response accepted here must also carry `Cache-Control: no-store` and `Pragma: no-cache`, whatever its
+ * status (R-TLS-02, I-07). The contract cannot require that by itself: it documents `Cache-Control` on success
+ * responses only and `Pragma` nowhere. The check is on every response and not only on authenticated ones, as
+ * R-TLS-02 words it, for two reasons: the server sends both headers on every response
+ * (`src/platform/http/security-headers.ts`), and the answers of the public sign-in operations carry tokens. The
+ * headers are checked last, after the contract's own checks, and before the operation is counted as covered.
  */
 export function assertMatchesContract(request: ContractRequest, response: LightMyRequestResponse): void {
   const path = request.url.split('?', 1)[0] ?? '';
@@ -54,6 +80,7 @@ export function assertMatchesContract(request: ContractRequest, response: LightM
     if (response.statusCode !== 404)
       fail(`undocumented route ${request.method} ${path} answered ${String(response.statusCode)}`);
     validate({ $ref: '#/components/schemas/Problem' }, response.json(), `${request.method} ${path} (404)`);
+    assertNotCacheable(`${request.method} ${path} (404)`, response);
     return;
   }
 
@@ -82,6 +109,7 @@ export function assertMatchesContract(request: ContractRequest, response: LightM
     if (media === undefined) fail(`${name}: media type "${mediaType}" is not documented`);
     validate(media['schema'], response.json(), `${name} body`);
   }
+  assertNotCacheable(name, response);
 
   appendFileSync(coverageFile, `${operation.operationId}\n`);
 }
