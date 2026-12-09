@@ -4,7 +4,9 @@ Status: **draft v0.1** (2026-11-25), written by engineering for the PM and the d
 approved, not published and not legal advice; O-04 stays open until the PM approves the text and names the
 controller. It describes the service as built (contract 0.4.8) and the app as designed (`docs/design/`, pass 2), and
 takes its facts from the data inventory (v2), the DPIA and the processors list: note B maps each section to its
-source. The German, French and Italian versions follow once this one is approved (Q-62).
+source. Three statements of §2 were corrected against the code on 2026-12-09, with their source in note B: the
+times kept with the account, the list of security events, and what the counters against abuse count. The
+German, French and Italian versions follow once this one is approved (Q-62).
 
 `[[Double brackets]]` mark what only the PM or the expert can fill in or settle; note A lists them. The policy is
 the text between the two rules. Its version is the date of the approved text, `YYYY-MM-DD`: the value the app sends
@@ -57,6 +59,7 @@ Everything else is up to you.
 | Your time zone, your language and the day your week starts | So that dates, streaks and emails are right for you |
 | A nickname, if you give one | To show it in the app |
 | That you confirmed being 13 or older, and the version of this policy that applied when you signed up | As a record. We do not ask for your date of birth |
+| When your account was created, when you confirmed your email address and when you last changed your password | The 7 days in which the address of a new account must be confirmed count from when the account was created, and you can sign in only once it is confirmed. The time of the last password change stops a two-step sign-in that was begun with the old password, and after a restore from a backup it shows which password is the newer one |
 
 ### Signing in
 
@@ -80,8 +83,8 @@ Everything else is up to you.
 
 | What | Why |
 |------|-----|
-| Security events: sign-ins and failed sign-ins; changes of your password, email address or sign-in methods; sessions that were ended; downloads of your data; consent given or withdrawn; a request to delete the account. With each: the time, iOS or Android, and a shortened network address — the last part of your IP address is cut off, so it shows the network you were on, not your device | To notice and investigate a takeover of your account. You find these events in your data download |
-| Counters against abuse: how many sign-in attempts and requests came from a network address or for an email address. Questline keeps only a keyed fingerprint of the address, a different one every day | To stop password guessing and floods of requests |
+| Security events: sign-ins and failed sign-ins, and a wrong code at a second step; the confirmation of your email address; each time you proved again that it is you before a sensitive step, or failed to; changes and resets of your password, an attempt to change it with the wrong current password, and requests to reset it; changes of your email address, and requests to change it; changes of your sign-in methods — a passkey added or removed, two-step sign-in turned on or off, recovery codes replaced or used; a session token that was used twice, and a passkey that may have been copied; sign-outs and sessions that were ended; requests to download your data; consent given or withdrawn; a request to delete the account, and an account brought back after one; a notice about a security incident that was queued to be sent to you. With each: the time and, where known, the session, iOS or Android, and a shortened network address — the last part of your IP address is cut off, so it shows the network you were on, not your device. Some events also hold a short technical detail, such as the ID of a passkey, the version of the consent text or a reason | To notice and investigate a takeover of your account. You find these events in your data download |
+| Counters against abuse: how many sign-in attempts and requests came from a network address, for an email address or from your account. Questline keeps only a keyed fingerprint of each, a different one every day | To stop password guessing and floods of requests |
 
 ### Emails
 
@@ -300,7 +303,7 @@ in section 3, we ask for your consent again. [[Where earlier versions can be rea
 |---------|--------|
 | In short; §2 "What we do not collect" | Data inventory §1 and the last paragraph of §3; R-PRIV-01, R-PRIV-02; `processors.md` "Explicitly not used" |
 | §1 | DPIA §2 (controller) and open item 5 |
-| §2 Your account | C1, C2 (the password hash), C3; A-14; R-AUTH-11, Q-23 |
+| §2 Your account | C1, C2 (the password hash and the time of its last change), C3; A-14; R-AUTH-11, Q-23 |
 | §2 Signing in | C2, C4; ADR-0019; Q-09 |
 | §2 Your goals | C6, C7; R-PRIV-04 |
 | §2 Security | C8, C11; R-LOG-03; Q-14 |

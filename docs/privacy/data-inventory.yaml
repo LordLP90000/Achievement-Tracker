@@ -11,7 +11,7 @@
 #   approved_by/approved_on : required for exceptions
 
 version: 2
-updated: 2026-11-04
+updated: 2026-12-09
 
 defaults:
   export: included
@@ -314,7 +314,7 @@ tables:
 
   email_outbox:
     user_relation: user_id
-    retention: deleted on send; dead letters 7 days (purge-job); an email queued after its account's deletion request is deleted unsent, the deletion notice and a reset link the owner asks for aside (A-22, Q-46, Q-48); cascade on deletion
+    retention: deleted on send; dead letters 7 days (purge-job); an email queued after its account's deletion request is deleted unsent, the deletion notice, a reset link the owner asks for and an incident notice aside (A-22, Q-46, Q-48, Q-61); cascade on deletion
     columns:
       id:               { category: C10, personal: false, export: excluded, export_reason: transient delivery record }
       user_id:          { category: C10, personal: true,  export: excluded, export_reason: transient delivery record }
@@ -330,12 +330,12 @@ tables:
   rate_limit_buckets:
     user_relation: none
     deletion: not-applicable
-    deletion_reason: keyed hash of IP or email index with a daily key; not attributable to a user; rows purged after 24 h
+    deletion_reason: keyed hash (HMAC-SHA256 under a key of the UTC day) of a scope and the client network or the submitted address or the account ID; classified as not attributable to a user (Q-14 approved hashed IPs; whether that holds for the address and the account ID is open item O-30); rows purged 24 h after their last update
     retention: 24 hours (purge-job)
     approved_by: PM
     approved_on: 2026-10-22
     columns:
-      bucket_key:     { category: C11, personal: true, export: excluded, export_reason: not attributable to a user (daily-keyed HMAC) }
+      bucket_key:     { category: C11, personal: true, export: excluded, export_reason: not attributable to a user without the server's key (daily-keyed HMAC; open item O-30) }
       tokens:         { category: C11, personal: false, export: excluded, export_reason: counter }
       failures:       { category: C11, personal: false, export: excluded, export_reason: counter }
       blocked_until:  { category: C11, personal: false, export: excluded, export_reason: counter }
